@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Files" %} · {{ tenant.name }}{% endblock %}
+{% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% block content %}
+  <h1>📁 {% translate "Files" %}</h1>
+  {% if drive and drive.status == "CONNECTED" %}
+    <p class="lead">☁️ {% translate "New files are saved in your Google Drive" %}{% if drive.account_email %} ({{ drive.account_email }}){% endif %}.</p>
+  {% elif drive and drive.status != "DISCONNECTED" %}
+    <div class="alert alert--error" role="alert">⚠️ {% translate "We lost access to your Google Drive. New files cannot be saved until it is connected again." %}</div>
+  {% else %}
+    <p class="lead">🔒 {% translate "Files are kept safely on platform storage." %}</p>
+  {% endif %}
+
+  <table class="table">
+    <thead><tr><th>{% translate "File" %}</th><th>{% translate "Folder" %}</th><th>{% translate "Status" %}</th><th></th></tr></thead>
+    <tbody>
+      {% for f, download, delete, move in rows %}
+        <tr>
+          <td>{% if f.status == "STORED" %}<a href="{{ download }}">{{ f.name }}</a>{% else %}{{ f.name }}{% endif %}<br><span class="muted">{{ f.size|filesizeformat }} · {{ f.get_backend_display }}</span></td>
+          <td>{{ f.folder_path }}</td>
+          <td><span class="badge">{{ f.get_status_display }}</span></td>
+          <td>{% if can_manage and f.status == "STORED" %}
+            <form method="post" action="{{ move }}" class="inline-form">{% csrf_token %}{{ move_form.folder }}<button class="button">{% translate "Move" %}</button></form>
+            <form method="post" action="{{ delete }}">{% csrf_token %}<button class="button button--link">🗑️ {% translate "Delete" %}</button></form>
+          {% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="muted">{% translate "No files yet." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if can_manage %}
+    <h2>⬆️ {% translate "Add a file" %}</h2>
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
+      {% include "onboarding/_form_fields.html" %}
+      <button type="submit" class="button button--primary button--block">{% translate "Upload" %}</button>
+    </form>
+  {% endif %}
+  <p><a href="{% turl 'tenant:manage' %}">← {% translate "Back to dashboard" %}</a></p>
+{% endblock %}

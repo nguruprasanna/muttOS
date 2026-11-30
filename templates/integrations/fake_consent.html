@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}Fake Google consent{% endblock %}
+{% block content %}
+  <h1>🧪 Simulated Google sign-in</h1>
+  <div class="alert alert--notice">This page stands in for Google's consent screen in development. No real Google account is used.</div>
+  <p>The platform asks to: <strong>see, edit, create and delete only the Google Drive files it creates</strong>.</p>
+  <p class="muted">Scopes: {{ scope }}</p>
+  <form method="post" class="form">{% csrf_token %}
+    <div class="field"><label for="id_email">Simulated Google account</label><input id="id_email" name="email" type="email" value="mutt-drive@example.test"></div>
+    <button class="button button--primary button--block" name="decision" value="allow">Allow</button>
+    <button class="button button--block" name="decision" value="deny">Cancel</button>
+  </form>
+{% endblock %}

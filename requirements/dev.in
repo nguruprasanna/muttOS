@@ -9,3 +9,4 @@ django-stubs[compatible-mypy]>=5.2,<5.3
 celery-types>=0.22
 pip-audit>=2.7,<3
 pip-tools>=7.4,<8
+moto[s3]>=5,<6

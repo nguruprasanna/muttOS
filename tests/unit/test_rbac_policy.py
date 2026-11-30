@@ -29,6 +29,7 @@ EXPECTED: dict[Role, set[Capability]] = {
         C.DONATION_RECORD,
         C.DONATION_VIEW,
         C.REPORT_VIEW,
+        C.DOCUMENT_VIEW,
     },
     Role.FINANCE_APPROVER: {
         C.TENANT_VIEW_DASHBOARD,
@@ -36,6 +37,7 @@ EXPECTED: dict[Role, set[Capability]] = {
         C.FINANCE_APPROVE,
         C.DONATION_VIEW,
         C.REPORT_VIEW,
+        C.DOCUMENT_VIEW,
     },
     Role.AUDITOR: {
         C.TENANT_VIEW_DASHBOARD,
@@ -43,6 +45,7 @@ EXPECTED: dict[Role, set[Capability]] = {
         C.FINANCE_VIEW,
         C.DONATION_VIEW,
         C.REPORT_VIEW,
+        C.DOCUMENT_VIEW,
     },
     Role.VOLUNTEER_COORDINATOR: {C.TENANT_VIEW_DASHBOARD, C.VOLUNTEER_MANAGE},
     Role.GRIEVANCE_OFFICER: {C.TENANT_VIEW_DASHBOARD, C.GRIEVANCE_VIEW, C.GRIEVANCE_MANAGE},
@@ -87,5 +90,6 @@ def test_auditor_is_read_only() -> None:
         C.RESERVATION_MANAGE,
         C.VOLUNTEER_MANAGE,
         C.GRIEVANCE_MANAGE,
+        C.DOCUMENT_MANAGE,
     }
     assert not ROLE_CAPABILITIES[Role.AUDITOR] & writes

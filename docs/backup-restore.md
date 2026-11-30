@@ -23,5 +23,10 @@ it has been verified.
 - Retention: 30 daily and 12 monthly copies
 - Quarterly restore drill, using `restore-test` logic against a production-sized copy
 - Tenant-level logical export (planned with the reporting/export work)
-- Storage metadata lives in PostgreSQL. Object-storage buckets are versioned and backed
-  up separately. Secrets are recovered from the secret manager, never from backups.
+- Storage metadata lives in PostgreSQL (`StoredFile`). Object-storage buckets (media,
+  private) are versioned and backed up separately. Files in a mutt's Google Drive belong
+  to the mutt and are outside platform backups.
+- `FIELD_ENCRYPTION_KEYS` is required to use the OAuth tokens in a restored database.
+  Keep it in the secret manager. Losing it means mutts must reconnect Drive; no files
+  are lost.
+- Secrets are recovered from the secret manager, never from backups.

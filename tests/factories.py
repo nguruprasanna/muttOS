@@ -38,8 +38,17 @@ def add_member(tenant: Tenant, user: User, role: Role, *, active: bool = True) -
         return TenantMembership.objects.create(user=user, role=role, is_active=active)
 
 
-def login(client: Any, user: User) -> None:
+def login(client: Any, user: User, *, recent: bool = True) -> None:
+    """Sign in; `recent` marks the session as freshly authenticated (step-up checks)."""
+    import time
+
+    from apps.identity.decorators import AUTH_TIME_SESSION_KEY
+
     client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+    if recent:
+        session = client.session
+        session[AUTH_TIME_SESSION_KEY] = int(time.time())
+        session.save()
 
 
 def make_cms_tenant(

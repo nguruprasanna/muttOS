@@ -10,6 +10,10 @@ anyascii==0.3.3
     # via
     #   -c base.txt
     #   wagtail
+anyio==4.16.0
+    # via
+    #   -c base.txt
+    #   httpx
 asgiref==3.13.0
     # via
     #   -c base.txt
@@ -24,6 +28,18 @@ billiard==4.3.2
     #   celery
 boolean-py==5.0
     # via license-expression
+boto3==1.44.15
+    # via
+    #   -c base.txt
+    #   -r base.in
+    #   django-storages
+    #   moto
+botocore==1.44.15
+    # via
+    #   -c base.txt
+    #   boto3
+    #   moto
+    #   s3transfer
 build==1.6.1
     # via pip-tools
 cachecontrol==0.15.0
@@ -39,7 +55,13 @@ celery-types==0.26.0
 certifi==2026.11.20
     # via
     #   -c base.txt
+    #   httpcore
+    #   httpx
     #   requests
+cffi==2.1.1
+    # via
+    #   -c base.txt
+    #   cryptography
 charset-normalizer==3.5.3
     # via
     #   -c base.txt
@@ -66,6 +88,11 @@ click-repl==0.4.1
     #   celery
 coverage==7.18.0
     # via pytest-cov
+cryptography==50.0.2
+    # via
+    #   -c base.txt
+    #   -r base.in
+    #   moto
 cyclonedx-python-lib==11.13.0
     # via pip-audit
 defusedxml==0.7.1
@@ -81,6 +108,7 @@ django==5.2.19
     #   django-modelcluster
     #   django-ninja
     #   django-permissionedforms
+    #   django-storages
     #   django-stubs
     #   django-stubs-ext
     #   django-taggit
@@ -106,6 +134,10 @@ django-permissionedforms==0.1
     # via
     #   -c base.txt
     #   wagtail
+django-storages==1.14.6
+    # via
+    #   -c base.txt
+    #   -r base.in
 django-stubs==5.2.9
     # via -r dev.in
 django-stubs-ext==6.1.2
@@ -148,12 +180,31 @@ gunicorn==23.0.0
     # via
     #   -c base.txt
     #   -r base.in
+h11==0.16.0
+    # via
+    #   -c base.txt
+    #   httpcore
+httpcore==1.0.9
+    # via
+    #   -c base.txt
+    #   httpx
+httpx==0.29.0
+    # via
+    #   -c base.txt
+    #   -r base.in
 idna==3.20
     # via
     #   -c base.txt
+    #   anyio
+    #   httpx
     #   requests
 iniconfig==2.3.1
     # via pytest
+jmespath==1.1.0
+    # via
+    #   -c base.txt
+    #   boto3
+    #   botocore
 kombu==5.7.0
     # via
     #   -c base.txt
@@ -168,12 +219,16 @@ license-expression==30.4.4
     # via cyclonedx-python-lib
 markdown-it-py==4.3.0
     # via rich
+markupsafe==3.0.4
+    # via werkzeug
 mdurl==0.1.2
     # via markdown-it-py
 modelsearch==1.3.2
     # via
     #   -c base.txt
     #   wagtail
+moto==5.2.6
+    # via -r dev.in
 msgpack==1.2.4
     # via cachecontrol
 mypy==1.19.1
@@ -236,8 +291,14 @@ psycopg-binary==3.3.9
     # via
     #   -c base.txt
     #   psycopg
+py-partiql-parser==0.6.3
+    # via moto
 py-serializable==2.2.0
     # via cyclonedx-python-lib
+pycparser==3.12
+    # via
+    #   -c base.txt
+    #   cffi
 pydantic==2.14.4
     # via
     #   -c base.txt
@@ -269,7 +330,12 @@ pytest-django==4.14.0
 python-dateutil==2.9.0.post0
     # via
     #   -c base.txt
+    #   botocore
     #   celery
+pyyaml==6.0.4
+    # via
+    #   moto
+    #   responses
 redis==6.4.0
     # via
     #   -c base.txt
@@ -278,12 +344,20 @@ requests==2.34.2
     # via
     #   -c base.txt
     #   cachecontrol
+    #   moto
     #   pip-audit
+    #   responses
     #   wagtail
+responses==0.26.3
+    # via moto
 rich==15.0.0
     # via pip-audit
 ruff==0.17.6
     # via -r dev.in
+s3transfer==0.19.3
+    # via
+    #   -c base.txt
+    #   boto3
 six==1.17.0
     # via
     #   -c base.txt
@@ -315,6 +389,7 @@ types-pyyaml==6.0.12.20261122
 typing-extensions==4.16.0
     # via
     #   -c base.txt
+    #   anyio
     #   beautifulsoup4
     #   celery-types
     #   click-repl
@@ -338,7 +413,9 @@ tzlocal==5.4.5
 urllib3==2.8.0
     # via
     #   -c base.txt
+    #   botocore
     #   requests
+    #   responses
 vine==5.1.0
     # via
     #   -c base.txt
@@ -353,6 +430,8 @@ wcwidth==0.9.5
     # via
     #   -c base.txt
     #   prompt-toolkit
+werkzeug==3.1.9
+    # via moto
 wheel==0.48.0
     # via pip-tools
 willow==1.12.0
@@ -360,6 +439,8 @@ willow==1.12.0
     #   -c base.txt
     #   wagtail
     #   willow
+xmltodict==1.0.4
+    # via moto
 
 # The following packages are considered to be unsafe in a requirements file:
 # pip

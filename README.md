@@ -6,9 +6,11 @@ administration. The first community network is **Sri Rayaru Mutt Network**
 (`srirayaru.com/{location}`). The core stays generic: rituals, calendars, seva
 rules, tax status and governance are tenant configuration, never hard-coded.
 
-> **Status: Phase B (public platform) complete.** Mutts register themselves or through a
-> field volunteer, get verified, and publish a Wagtail-powered website.
-> See [phase A](docs/phase-reports/phase-a.md) and [phase B](docs/phase-reports/phase-b.md).
+> **Status: Phase C (storage) complete.** Mutts register themselves or through a field
+> volunteer, get verified, publish a Wagtail website, and keep their files in their own
+> Google Drive or on platform storage.
+> Reports: [A](docs/phase-reports/phase-a.md) · [B](docs/phase-reports/phase-b.md) ·
+> [C](docs/phase-reports/phase-c.md).
 
 ## Stack
 
@@ -39,6 +41,9 @@ Useful places:
 
 - `/register/`: register a mutt (after signing in)
 - `/{slug}/manage/`: mutt dashboard, with "Edit website" leading to Wagtail at `/cms/`
+- `/{slug}/manage/files/` and `/{slug}/manage/integrations/`: Files area and Google
+  Drive connection. Locally this is a **simulated** Drive, so no Google account is
+  needed.
 - `/field/`: field volunteers (`field-volunteer@example.test`)
 - `/platform/verification/`: verification queue (`platform-admin@example.test`)
 
@@ -73,6 +78,7 @@ for using a real (free) SMTP server.
 - [Security](docs/security.md)
 - [Testing](docs/testing.md)
 - [Websites (Wagtail)](docs/cms.md)
+- [Files, storage & Google Drive](docs/google-drive.md)
 - [Email and sign-in codes](docs/email.md)
 - [Backup and restore](docs/backup-restore.md)
 - [Decisions required](docs/decisions-required.md): open business, legal and ritual questions

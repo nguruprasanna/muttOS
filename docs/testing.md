@@ -23,7 +23,8 @@ role (for example, that the audit trigger stops even the owner).
 | `tests/integration` | services, OTP and login flow, lifecycle state machine, dashboard actions, health and headers, routing |
 | `tests/isolation` | tenant isolation with raw SQL (RLS), over HTTP in path and host modes, and across the Wagtail admin (every reachable surface crawled for another tenant's titles, drafts, images and documents) |
 | `tests/e2e` | Playwright/Chromium: register → verify → publish → visit; publisher creates news in Wagtail (asserts **no CSP violations**); axe-core accessibility scan of public and staff pages (no serious/critical issues) |
-| `tests/concurrency`, `tests/contract` | added in the phases that need them (reservations, payments) |
+| `tests/contract` | one storage contract run against Local, S3 (moto) and Google Drive (fake Google transport) |
+| `tests/concurrency` | added with reservations (Phase F) |
 
 E2E tests run with `make test-e2e` (excluded from `make test` by the `e2e` marker). The
 live server thread connects as the restricted app role, so RLS applies to every
@@ -37,7 +38,9 @@ browser request as well.
 | 2 | Positive **and** negative permission tests for all roles | ✅ 9 roles × 22 capabilities matrix, service-level escalation tests, HTTP 403 tests |
 | 11 (part) | E2E: register → verify → publish site | ✅ Playwright; seva, booking and payment steps arrive in phases D–E |
 | 14 | Accessibility smoke checks | ✅ axe-core on 10 pages |
-| 3–10, 12, 13 | concurrency, payments, WhatsApp, OAuth, OCR | later phases |
+| 8 | OAuth state attack rejected | ✅ missing/wrong/replayed/expired state, other user, stolen code without PKCE verifier |
+| 9 | Revoked Google token fails gracefully; quota exceeded; duplicate upload | ✅ plus rate-limit backoff, bounded task retries, folder deleted in Drive |
+| 3–7, 10, 12, 13 | concurrency, payments, WhatsApp, OCR | later phases |
 | 15 | Backup/restore smoke test | ✅ `make restore-test` |
 
 ## Conventions

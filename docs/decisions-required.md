@@ -32,6 +32,9 @@ an ADR.
 | T8 | **Malware scanning** of uploads (ClamAV sidecar vs a cloud scanning API) | Hook exists; currently a no-op scanner |
 | T9 | **UI translations** (Kannada, Tamil, Telugu) of the platform screens. Content translation works now; the interface strings need human translators (no machine translation, per blueprint) | Strings are marked for translation; no `.po` files yet |
 | T10 | **Evidence retention**: how long to keep verification documents after approval or rejection (DPDP) | Kept indefinitely for now |
+| T11 | **Google Cloud project ownership** and Google OAuth app verification: which legal entity owns the project and passes Google's branding review (needed before live Drive leaves "Testing" mode) | Fake mode locally; live mode ready when credentials are supplied |
+| T12 | **Which Google account a mutt should use** (a dedicated mutt account vs a trustee's personal one) and whether Workspace mutts should use **Shared Drives** | The UI recommends the mutt's own account. Shared Drives are not supported yet |
+| T13 | **Platform storage provider and region** for production (AWS ap-south-1 vs R2 vs MinIO on our own servers), plus bucket retention and versioning | S3-compatible backend ready |
 | T7 | **MFA method** for privileged roles (TOTP vs WebAuthn vs WhatsApp OTP) | Step-up hook exists |
 
 ## Never decided in code (needs a CA or lawyer)

@@ -50,6 +50,9 @@ class Capability(models.TextChoices):
     FINANCE_RECORD = "finance.record"
     FINANCE_VIEW = "finance.view"
     FINANCE_APPROVE = "finance.approve"
+    # Documents (tenant file storage: Google Drive or platform storage)
+    DOCUMENT_VIEW = "document.view"
+    DOCUMENT_MANAGE = "document.manage"
     # Organisation
     VOLUNTEER_MANAGE = "volunteer.manage"
     # Grievances: never implied by seniority, only by GRIEVANCE_OFFICER
@@ -82,13 +85,28 @@ ROLE_CAPABILITIES: dict[Role, frozenset[Capability]] = {
             C.DONATION_RECORD,
             C.DONATION_VIEW,
             C.REPORT_VIEW,
+            C.DOCUMENT_VIEW,
         }
     ),
     Role.FINANCE_APPROVER: frozenset(
-        {C.TENANT_VIEW_DASHBOARD, C.FINANCE_VIEW, C.FINANCE_APPROVE, C.DONATION_VIEW, C.REPORT_VIEW}
+        {
+            C.TENANT_VIEW_DASHBOARD,
+            C.FINANCE_VIEW,
+            C.FINANCE_APPROVE,
+            C.DONATION_VIEW,
+            C.REPORT_VIEW,
+            C.DOCUMENT_VIEW,
+        }
     ),
     Role.AUDITOR: frozenset(
-        {C.TENANT_VIEW_DASHBOARD, C.AUDIT_VIEW, C.FINANCE_VIEW, C.DONATION_VIEW, C.REPORT_VIEW}
+        {
+            C.TENANT_VIEW_DASHBOARD,
+            C.AUDIT_VIEW,
+            C.FINANCE_VIEW,
+            C.DONATION_VIEW,
+            C.REPORT_VIEW,
+            C.DOCUMENT_VIEW,
+        }
     ),
     Role.VOLUNTEER_COORDINATOR: frozenset({C.TENANT_VIEW_DASHBOARD, C.VOLUNTEER_MANAGE}),
     Role.GRIEVANCE_OFFICER: frozenset(
@@ -98,7 +116,14 @@ ROLE_CAPABILITIES: dict[Role, frozenset[Capability]] = {
 
 # While a tenant is SUSPENDED its staff keep read access to records only.
 SUSPENDED_ALLOWED: frozenset[Capability] = frozenset(
-    {C.TENANT_VIEW_DASHBOARD, C.AUDIT_VIEW, C.REPORT_VIEW, C.FINANCE_VIEW, C.DONATION_VIEW}
+    {
+        C.TENANT_VIEW_DASHBOARD,
+        C.AUDIT_VIEW,
+        C.REPORT_VIEW,
+        C.FINANCE_VIEW,
+        C.DONATION_VIEW,
+        C.DOCUMENT_VIEW,
+    }
 )
 
 P = PlatformCapability

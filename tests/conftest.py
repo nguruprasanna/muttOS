@@ -47,6 +47,14 @@ def _clear_state() -> Iterator[None]:
 def _isolated_file_storage(settings, tmp_path) -> None:  # type: ignore[no-untyped-def]
     settings.MEDIA_ROOT = tmp_path / "media"
     settings.PRIVATE_MEDIA_ROOT = tmp_path / "private"
+    settings.GOOGLE_DRIVE_FAKE_ROOT = tmp_path / "fake-google"
+
+
+@pytest.fixture(autouse=True)
+def _no_backoff_sleep(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from apps.integrations import google
+
+    monkeypatch.setattr(google, "sleep", lambda _seconds: None)
 
 
 @pytest.fixture

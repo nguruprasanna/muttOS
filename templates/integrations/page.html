@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Google Drive" %} · {{ tenant.name }}{% endblock %}
+{% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% block content %}
+  <h1>🗂️ {% translate "Google Drive" %}</h1>
+  <p class="lead">{% translate "Keep the mutt's files in the mutt's own Google Drive. We can only see the files we put there – nothing else in your Drive." %}</p>
+  {% if fake_mode %}<div class="alert alert--notice">🧪 {% translate "Development mode: this uses a simulated Google Drive on this computer." %}</div>{% endif %}
+
+  {% if not enabled %}
+    <div class="alert alert--notice">{% translate "Google Drive is not available on this platform yet. Files are kept safely on platform storage." %}</div>
+  {% elif account and account.status == CONNECTED %}
+    <section class="card">
+      <p><span class="badge">✅ {{ account.get_status_display }}</span></p>
+      {% if account.account_email %}<p>{% translate "Google account:" %} <strong>{{ account.account_email }}</strong></p>{% endif %}
+      {% if account.last_error %}<div class="alert alert--error">{% translate "Last check failed." %}</div>{% endif %}
+      <div class="tiles">
+        <form method="post" action="{% turl 'tenant:google_check' %}">{% csrf_token %}<button class="button button--block">🔎 {% translate "Test connection" %}</button></form>
+        <form method="post" action="{% turl 'tenant:google_disconnect' %}">{% csrf_token %}<button class="button button--block">🔌 {% translate "Disconnect" %}</button></form>
+      </div>
+    </section>
+  {% else %}
+    {% if account and account.status != "DISCONNECTED" %}
+      <div class="alert alert--error" role="alert">⚠️ {% translate "We lost access to your Google Drive (for example, access was removed in your Google account). Please connect again." %}</div>
+    {% endif %}
+    <form method="post" action="{% turl 'tenant:google_connect' %}">{% csrf_token %}
+      <button class="button button--primary button--block">🔗 {% translate "Connect Google Drive" %}</button>
+    </form>
+    <p class="muted">{% translate "Use the mutt's Google account (not a personal one), so the mutt keeps its files even if people change." %}</p>
+  {% endif %}
+  <p><a href="{% turl 'tenant:manage' %}">← {% translate "Back to dashboard" %}</a></p>
+{% endblock %}

@@ -23,6 +23,7 @@ urlpatterns = [
     path("healthz/", include(health.urlpatterns)),
     path("accounts/", include("apps.identity.urls")),
     path("", include("apps.onboarding.urls")),
+    path("", include("apps.integrations.urls")),
     path(settings.ADMIN_URL, admin.site.urls),
     path(settings.CMS_ADMIN_PATH, include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),

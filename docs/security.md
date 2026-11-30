@@ -29,6 +29,12 @@
 | Platform reviewers read private onboarding data only through `review_packet`, which is audited (`verification.viewed`) | `apps/onboarding/services.py` |
 | Audit of profile changes records field **names**, never values | `update_profile` |
 | Geolocation permission allowed only on `/field/` pages | `SecurityHeadersMiddleware` |
+| Secrets at rest: Fernet with rotatable keys outside the DB; ciphertexts bound to tenant + purpose | `apps/core/crypto.py` |
+| Google OAuth: `drive.file` scope only; PKCE; single-use 10-minute state bound to user + tenant; permission re-checked on completion; scope + refresh token verified; owner-only, recent sign-in required | `apps/integrations/services.py` |
+| Revoked Google access detected (on use and every 6 h), tokens wiped, uploads refused with a clear message | `mark_revoked`, `check_all_drive_connections` |
+| Tenant file storage confined per tenant: local paths re-validated (no `..` escape), S3 keys under `tenants/<id>/`, Drive via the mutt's own account | `apps/documents/backends/` |
+| Files area downloads: authorizing view, attachment, `sandbox` CSP, `no-store`, audited | `apps/documents/views.py` |
+| Production refuses `GOOGLE_DRIVE_MODE=fake`, a missing OAuth client, or a missing encryption key | `config/settings/prod.py` |
 | Logs carry identifiers only (request/tenant/user/job id) | `apps/core/logging.py` |
 
 ## Rules for future phases
@@ -64,5 +70,7 @@
   deployed before production uploads are accepted.
 - Wagtail public media (`/media/`) and documents (`/documents/`) are public by design.
   Never upload private material there; verification evidence has its own private flow.
+- Uploads to the Files area accept PDF/JPG/PNG only, until Office formats get proper
+  content validation.
 - Platform-level audit events (`tenant_id IS NULL`, e.g. logins) are unreadable by the
   runtime role. A platform audit viewer needs the platform DB role (decision T1).

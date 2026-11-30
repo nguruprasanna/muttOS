@@ -4,6 +4,8 @@
 from django.urls import path, re_path
 
 from apps.cms.views import serve_tenant_page
+from apps.documents import views as document_views
+from apps.integrations import views as integration_views
 from apps.onboarding import views as onboarding_views
 
 from . import views
@@ -18,6 +20,24 @@ urlpatterns = [
     path("manage/profile/", onboarding_views.tenant_profile, name="profile"),
     path("manage/documents/", onboarding_views.tenant_documents, name="documents"),
     path("manage/documents/<uuid:document_id>/", onboarding_views.tenant_document, name="document"),
+    path("manage/files/", document_views.files_page, name="files"),
+    path(
+        "manage/files/<uuid:file_id>/download/", document_views.file_download, name="file_download"
+    ),
+    path("manage/files/<uuid:file_id>/delete/", document_views.file_delete, name="file_delete"),
+    path("manage/files/<uuid:file_id>/move/", document_views.file_move, name="file_move"),
+    path("manage/integrations/", integration_views.integrations_page, name="integrations"),
+    path(
+        "manage/integrations/google/connect/",
+        integration_views.connect_google,
+        name="google_connect",
+    ),
+    path(
+        "manage/integrations/google/disconnect/",
+        integration_views.disconnect_google,
+        name="google_disconnect",
+    ),
+    path("manage/integrations/google/check/", integration_views.check_google, name="google_check"),
     # Wagtail pages: everything else under the tenant (must stay last).
     path("", serve_tenant_page, name="home"),
     re_path(r"^(?P<path>(?:[\w\-]+/)+)$", serve_tenant_page, name="page"),

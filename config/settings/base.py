@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.cms",
     "apps.onboarding",
+    "apps.integrations",
+    "apps.documents",
 ]
 
 MIDDLEWARE = [
@@ -124,6 +126,7 @@ CELERY_TASK_TIME_LIMIT = 300
 CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_BEAT_SCHEDULE = {
     "worker-heartbeat": {"task": "core.heartbeat", "schedule": 60.0},
+    "drive-health": {"task": "integrations.check_all_drive_connections", "schedule": 6 * 3600.0},
 }
 WORKER_HEARTBEAT_MAX_AGE_SECONDS = 300
 
@@ -215,6 +218,52 @@ MEDIA_ROOT = BASE_DIR / "media"
 PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 PRIVATE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
 MALWARE_SCANNER = env("MALWARE_SCANNER", "noop")
+
+# --- Secrets at rest ------------------------------------------------------------------
+# Comma-separated Fernet keys, newest first (rotation). `make bootstrap` generates one.
+FIELD_ENCRYPTION_KEYS = env("FIELD_ENCRYPTION_KEYS", "")
+
+# --- Platform storage ------------------------------------------------------------------
+# "local" (disk, dev) or "s3" (any S3-compatible object store, production).
+PLATFORM_STORAGE = env("PLATFORM_STORAGE", "local")
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", "")  # empty = AWS; set for MinIO/R2/Wasabi etc.
+S3_REGION = env("S3_REGION", "ap-south-1")
+S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
+S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
+S3_MEDIA_BUCKET = env("S3_MEDIA_BUCKET", "")  # public website media
+S3_PRIVATE_BUCKET = env("S3_PRIVATE_BUCKET", "")  # evidence + tenant files (never public)
+
+# --- Google Drive (tenant-owned storage) ----------------------------------------------
+# "disabled", "fake" (local simulation, no Google account needed) or "live".
+GOOGLE_DRIVE_MODE = env("GOOGLE_DRIVE_MODE", "fake")
+GOOGLE_OAUTH_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", "")
+GOOGLE_OAUTH_CLIENT_SECRET = env("GOOGLE_OAUTH_CLIENT_SECRET", "")
+GOOGLE_OAUTH_REDIRECT_URI = env(
+    "GOOGLE_OAUTH_REDIRECT_URI",
+    f"{env('PLATFORM_PUBLIC_URL', 'http://localhost:8000')}/integrations/google/oauth/callback/",
+)
+# Narrowest useful scope: the app only sees files it created (no access to the rest of
+# the mutt's Drive). openid+email only to show WHICH Google account is connected.
+GOOGLE_OAUTH_SCOPES = ["https://www.googleapis.com/auth/drive.file", "openid", "email"]
+GOOGLE_DRIVE_FAKE_ROOT = BASE_DIR / "private_media" / "fake-google-drive"
+
+_S3_OPTIONS = {
+    "endpoint_url": S3_ENDPOINT_URL or None,
+    "region_name": S3_REGION,
+    "access_key": S3_ACCESS_KEY_ID or None,
+    "secret_key": S3_SECRET_ACCESS_KEY or None,
+    "file_overwrite": False,
+    "default_acl": None,
+}
+if PLATFORM_STORAGE == "s3":
+    # Public website media (Wagtail images/documents). Served via the bucket/CDN.
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {**_S3_OPTIONS, "bucket_name": S3_MEDIA_BUCKET, "querystring_auth": False},
+        },
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
 
 # --- Wagtail ------------------------------------------------------------------
 WAGTAIL_SITE_NAME = PLATFORM_NAME

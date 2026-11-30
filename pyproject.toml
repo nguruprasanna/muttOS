@@ -11,6 +11,10 @@ dependencies = [
     "redis>=5.0,<7",
     "gunicorn>=23,<24",
     "wagtail>=8.1,<9",
+    "httpx>=0.28,<0.30",
+    "cryptography>=44,<51",
+    "boto3>=1.35,<2",
+    "django-storages[s3]>=1.14,<2",
 ]
 
 [project.optional-dependencies]
@@ -24,6 +28,7 @@ dev = [
     "celery-types>=0.22",
     "pip-audit>=2.7,<3",
     "pip-tools>=7.4,<8",
+    "moto[s3]>=5,<6",
 ]
 
 [tool.ruff]

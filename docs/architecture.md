@@ -25,6 +25,8 @@ rest.
 | `apps.identity` | `User` (email and/or E.164 phone), OTP login, `TenantMembership`, roles → capabilities, membership service (escalation rules) |
 | `apps.audit` | append-only `AuditEvent` and its single writer, `audit.service.record` |
 | `apps.cms` | Wagtail page types, custom image/document models, per-tenant provisioning (tree, collection, groups, workflow), capability → group sync, tenant page serving, admin guard and hooks. See [cms.md](cms.md) |
+| `apps.documents` | `StorageBackend` contract (Local / S3-compatible / Google Drive), `StoredFile` metadata (RLS), folder layout, Files area, background copies of website media to the mutt's Drive. See [google-drive.md](google-drive.md) |
+| `apps.integrations` | `IntegrationAccount` (RLS, encrypted tokens), Google OAuth with PKCE, Drive v3 client with backoff, the fake Google used by dev and tests, periodic health check |
 | `apps.onboarding` | self registration, field-volunteer onboarding (`FieldAssignment`), private `TenantProfile` and `VerificationDocument` (RLS + private storage), platform verification queue, owner handover |
 
 Later phases add apps with the same layout: `models.py`, a `services.py` that holds the

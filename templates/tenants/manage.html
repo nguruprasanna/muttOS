@@ -10,6 +10,8 @@
       <a class="button button--primary button--block" href="{{ cms_edit_url }}">✏️ {% translate "Edit website" %}</a>
     {% endif %}
     <a class="button button--block" href="{% turl 'tenant:home' %}">👁️ {% translate "View website" %}</a>
+    {% if "document.view" in caps %}<a class="button button--block" href="{% turl 'tenant:files' %}">📁 {% translate "Files" %}</a>{% endif %}
+    {% if "integration.manage" in caps %}<a class="button button--block" href="{% turl 'tenant:integrations' %}">🗂️ {% translate "Google Drive" %}</a>{% endif %}
   </div>
 
   {% if tenant.status != "VERIFIED" and "tenant.manage_profile" in caps %}

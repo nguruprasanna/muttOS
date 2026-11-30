@@ -21,3 +21,8 @@ DEFAULT_FROM_EMAIL = "Test Platform <no-reply@example.test>"
 PLATFORM_BASE_DOMAIN = "testserver.local"
 ALLOWED_HOSTS = ["testserver", ".testserver.local", "testserver.local"]
 LOGGING = {"version": 1, "disable_existing_loggers": False}
+FIELD_ENCRYPTION_KEYS = "uS9n3Zq2E5m0pQ8a7b6c5d4e3f2g1h0i9j8k7l6m5n4="
+GOOGLE_DRIVE_MODE = "fake"
+GOOGLE_OAUTH_CLIENT_ID = "test-client-id"
+GOOGLE_OAUTH_CLIENT_SECRET = "test-client-secret"
+PLATFORM_STORAGE = "local"

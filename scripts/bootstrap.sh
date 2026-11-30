@@ -15,6 +15,7 @@ sed \
   -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(gen 32)|" \
   -e "s|^MUTTOS_OWNER_PASSWORD=.*|MUTTOS_OWNER_PASSWORD=$(gen 32)|" \
   -e "s|^MUTTOS_APP_PASSWORD=.*|MUTTOS_APP_PASSWORD=$(gen 32)|" \
+  -e "s|^FIELD_ENCRYPTION_KEYS=.*|FIELD_ENCRYPTION_KEYS=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')|" \
   -e "s|^LOCAL_UID=.*|LOCAL_UID=$(id -u)|" \
   -e "s|^LOCAL_GID=.*|LOCAL_GID=$(id -g)|" \
   .env.example > .env

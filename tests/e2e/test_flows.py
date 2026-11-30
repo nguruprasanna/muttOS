@@ -154,3 +154,36 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
     for path in staff:
         check(path)
     assert failures == {}, failures
+
+
+def test_owner_connects_google_drive_and_stores_a_file(
+    live_server, browser, otp_login, settings
+) -> None:  # type: ignore[no-untyped-def]
+    settings.GOOGLE_OAUTH_REDIRECT_URI = f"{live_server.url}/integrations/google/oauth/callback/"
+    tenant, owner = make_cms_tenant(
+        "e2e-drive", name="E2E Drive Mutt", owner_email="owner@e2e-drive.example.test"
+    )
+    page = browser.new_context().new_page()
+    csp = _watch_csp(page)
+    otp_login(page, owner.email)
+    page.goto(f"{live_server.url}/e2e-drive/manage/")
+    page.get_by_role("link", name="Google Drive").click()
+    page.get_by_role("button", name="Connect Google Drive").click()
+    expect(page.get_by_text("Simulated Google sign-in")).to_be_visible()
+    page.get_by_role("button", name="Allow").click()
+    expect(page.get_by_text("Google Drive connected.")).to_be_visible()
+    expect(page.get_by_text("mutt-drive@example.test")).to_be_visible()
+
+    page.goto(f"{live_server.url}/e2e-drive/manage/files/")
+    page.get_by_label("Folder").select_option("committees")
+    page.get_by_label("File (PDF").set_input_files(
+        files=[{"name": "minutes.pdf", "mimeType": "application/pdf", "buffer": PDF}]
+    )
+    page.get_by_role("button", name="Upload").click()
+    expect(page.get_by_text("File saved.")).to_be_visible()
+    expect(page.get_by_role("link", name="minutes.pdf")).to_be_visible()
+    expect(page.get_by_text("Your Google Drive").first).to_be_visible()
+    with page.expect_download() as download:
+        page.get_by_role("link", name="minutes.pdf").click()
+    assert download.value.suggested_filename == "minutes.pdf"
+    assert csp == [], csp

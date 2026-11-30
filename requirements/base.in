@@ -6,3 +6,7 @@ celery>=5.4,<6
 redis>=5.0,<7
 gunicorn>=23,<24
 wagtail>=8.1,<9
+httpx>=0.28,<0.30
+cryptography>=44,<51
+boto3>=1.35,<2
+django-storages[s3]>=1.14,<2

@@ -9,16 +9,65 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
+from django.core.files.storage import FileSystemStorage, Storage
 from django.db import models
+from django.utils.deconstruct import deconstructible
 from django.utils.translation import gettext_lazy as _
 
 from apps.tenants.models import TenantOwnedModel
 
 
-def private_storage() -> FileSystemStorage:
+def _build_private_storage() -> Any:
+    """Verification evidence: private bucket (never linked publicly – files are streamed
+    through an authorizing view) or local disk without any URL."""
+    if settings.PLATFORM_STORAGE == "s3":
+        from storages.backends.s3 import S3Storage
+
+        from config.settings.base import _S3_OPTIONS
+
+        return S3Storage(
+            **_S3_OPTIONS,
+            bucket_name=settings.S3_PRIVATE_BUCKET,
+            location="evidence",
+            querystring_auth=True,
+            querystring_expire=60,
+        )
     # base_url=None: files have no public URL at all.
     return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT, base_url=None)
+
+
+@deconstructible
+class PrivateStorage(Storage):
+    """Resolves the real private storage on every call, so configuration (and tests)
+    take effect without re-importing models. Deliberately has no public URL."""
+
+    def _target(self) -> Any:
+        return _build_private_storage()
+
+    def _open(self, name: str, mode: str = "rb") -> Any:
+        return self._target().open(name, mode)
+
+    def _save(self, name: str, content: Any) -> str:
+        return str(self._target().save(name, content))
+
+    def delete(self, name: str) -> None:
+        self._target().delete(name)
+
+    def exists(self, name: str) -> bool:
+        return bool(self._target().exists(name))
+
+    def size(self, name: str) -> int:
+        return int(self._target().size(name))
+
+    def get_available_name(self, name: str, max_length: int | None = None) -> str:
+        return str(self._target().get_available_name(name, max_length=max_length))
+
+    def url(self, name: str | None) -> str:
+        raise NotImplementedError("Private files have no URL; use the authorizing view")
+
+
+def private_storage() -> PrivateStorage:
+    return PrivateStorage()
 
 
 def evidence_path(instance: "VerificationDocument", filename: str) -> str:
