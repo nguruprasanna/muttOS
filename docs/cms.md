@@ -21,6 +21,27 @@ Other building blocks:
 - **Home page order:** Today / next important day → quick buttons → timings → coming
   up → news → contact.
 
+## Home page designs
+
+In the editor, the home page has a **Design** tab with four templates and four colour
+themes. The content is the same in all of them, so a mutt can switch at any time and
+use Preview to compare.
+
+| Design | Best for |
+|---|---|
+| **Classic** | photo on top, then important day, announcement, quick buttons, timings, events, news |
+| **Festival banner** | a big photo with the mutt's name and the next important day on it; timings and events side by side |
+| **Simple & light** | text first with no large photo, so it loads fast on slow phones and connections |
+| **Photo showcase** | a wall of the latest gallery photos |
+
+Colour themes: **Saffron**, **Kumkum maroon**, **Tulasi green** and **Peacock blue**.
+Each has a dark-mode variant, and all keep text and buttons at AA contrast.
+
+Building blocks for any page body:
+
+- heading, text, photo, **video**, **row of photos**, **highlight cards** (emoji, title,
+  text, link), **button banner** (call to action) and quote/shloka.
+
 ## Who can do what
 
 Wagtail access is **derived** from MuttOS roles, never assigned by hand. It is

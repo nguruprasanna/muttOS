@@ -233,6 +233,11 @@ def review_detail(request: HttpRequest, tenant_id: uuid.UUID) -> HttpResponse:
     rows = [
         (d, reverse("onboarding:review_document", args=[tenant.pk, d.pk])) for d in packet.documents
     ]
+    from apps.plans.forms import AssignPlanForm
+    from apps.plans.models import TenantPlan
+    from apps.plans.services import usage
+
+    assignment = TenantPlan.objects.filter(tenant=tenant).first()
     return render(
         request,
         "onboarding/review_detail.html",
@@ -242,6 +247,13 @@ def review_detail(request: HttpRequest, tenant_id: uuid.UUID) -> HttpResponse:
             "rows": rows,
             "reason_form": ReasonForm(),
             "owner_form": AssignOwnerForm(),
+            "plan_form": AssignPlanForm(
+                initial={
+                    "plan": assignment.plan_id if assignment else None,
+                    "valid_until": assignment.valid_until if assignment else None,
+                }
+            ),
+            "usage": usage(tenant),
         },
     )
 

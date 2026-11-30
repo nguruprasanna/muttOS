@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlsplit
 
+from django import forms
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.postgres.fields import ArrayField
@@ -32,7 +33,13 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from wagtail.admin.forms import WagtailAdminPageForm
-from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
+from wagtail.admin.panels import (
+    FieldPanel,
+    InlinePanel,
+    MultiFieldPanel,
+    ObjectList,
+    TabbedInterface,
+)
 from wagtail.documents.models import AbstractDocument, Document
 from wagtail.fields import RichTextField, StreamField
 from wagtail.images.models import AbstractImage, AbstractRendition, Image
@@ -168,6 +175,20 @@ class PlatformRootPage(Page):
 # --- Tenant home --------------------------------------------------------------------------
 
 
+class HomeLayout(models.TextChoices):
+    CLASSIC = "CLASSIC", _("Classic – photo on top, then everything in order")
+    FESTIVAL = "FESTIVAL", _("Festival banner – big photo with the name and next important day")
+    SIMPLE = "SIMPLE", _("Simple & light – text first, loads fast on slow phones")
+    GALLERY = "GALLERY", _("Photo showcase – a wall of recent photos")
+
+
+class Theme(models.TextChoices):
+    SAFFRON = "SAFFRON", _("Saffron")
+    MAROON = "MAROON", _("Kumkum maroon")
+    TEMPLE_GREEN = "TEMPLE_GREEN", _("Tulasi green")
+    PEACOCK = "PEACOCK", _("Peacock blue")
+
+
 class TenantHomePage(TenantPage):
     # Shared by all language versions of the home page (copied on translation).
     tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="+", editable=False)
@@ -193,6 +214,12 @@ class TenantHomePage(TenantPage):
         _("map link"), blank=True, help_text=_("Paste a Google Maps / OpenStreetMap link")
     )
     body = StreamField(ContentBlock(), blank=True, verbose_name=_("more about the mutt"))
+    layout = models.CharField(
+        _("home page design"), max_length=16, choices=HomeLayout.choices, default=HomeLayout.CLASSIC
+    )
+    theme = models.CharField(
+        _("colours"), max_length=16, choices=Theme.choices, default=Theme.SAFFRON
+    )
 
     parent_page_types = ["cms.PlatformRootPage"]
     subpage_types = [
@@ -225,6 +252,22 @@ class TenantHomePage(TenantPage):
         ),
         FieldPanel("body"),
     ]
+    design_panels = [
+        FieldPanel(
+            "layout",
+            widget=forms.RadioSelect,
+            help_text=_("Change any time – use Preview to see each design."),
+        ),
+        FieldPanel("theme", widget=forms.RadioSelect),
+    ]
+    edit_handler = TabbedInterface(
+        [
+            ObjectList(content_panels, heading=_("Content")),
+            ObjectList(design_panels, heading=_("Design")),
+            ObjectList(Page.promote_panels, heading=_("Promote")),
+            ObjectList(Page.settings_panels, heading=_("Settings")),
+        ]
+    )
     search_fields = Page.search_fields + [index.SearchField("tagline"), index.SearchField("body")]
 
     class Meta:
@@ -238,6 +281,14 @@ class TenantHomePage(TenantPage):
             .filter(start__gte=timezone.now())
             .order_by("start")[:3]
         )
+        context["showcase_photos"] = [
+            item.image
+            for item in GalleryImage.objects.filter(
+                page__in=GalleryPage.objects.live().descendant_of(self)
+            )
+            .select_related("image")
+            .order_by("-id")[:8]
+        ]
         context["latest_posts"] = (
             BlogPage.objects.live().descendant_of(self).order_by("-date", "-first_published_at")[:3]
         )

@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if usage %}
+  <section class="card usage" aria-labelledby="usage-h">
+    <h2 id="usage-h">📦 {% translate "Server storage" %}</h2>
+    <p><strong>{{ usage.used|filesizeformat }}</strong> {% translate "of" %} {{ usage.limit|filesizeformat }} {% translate "used" %} · {{ usage.plan.name }}</p>
+    <progress max="100" value="{{ usage.percent }}" aria-label="{% translate 'Server storage used' %}">{{ usage.percent }}%</progress>
+    {% if usage.percent >= 90 %}<p class="alert alert--error">{% translate "Almost full. Delete files you no longer need, save new files to Google Drive, or move to a bigger plan." %}</p>{% endif %}
+    <p class="help">{% blocktranslate with max=usage.plan.max_upload_bytes|filesizeformat %}Largest single file on this plan: {{ max }}.{% endblocktranslate %}</p>
+  </section>
+{% endif %}

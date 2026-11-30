@@ -31,7 +31,7 @@ def test_upload_list_download_move_delete_on_platform_storage(client, two) -> No
     assert stored.backend == StorageKind.LOCAL and stored.status == FileStatus.STORED
     assert stored.folder_path == "Mutt Documents"
     page = client.get("/files-a/manage/files/").content.decode()
-    assert "trust.pdf" in page and "platform storage" in page
+    assert "trust.pdf" in page and "Our server" in page
     download = client.get(f"/files-a/manage/files/{stored.pk}/download/")
     assert download.content == PDF and "sandbox" in download["Content-Security-Policy"]
     client.post(f"/files-a/manage/files/{stored.pk}/move/", {"folder": "committees"})

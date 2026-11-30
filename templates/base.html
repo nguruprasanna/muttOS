@@ -7,7 +7,7 @@
   <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/muttos.css' %}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
   <header class="site-header">
     <div class="site-header__inner">
@@ -15,6 +15,7 @@
       <nav class="nav" aria-label="{% translate 'Account' %}">
         {% if user.is_authenticated %}
           {% if "platform.field_onboard" in platform_caps %}<a class="button button--link" href="{% purl 'onboarding:field_home' %}">🧭 {% translate "Field" %}</a>{% endif %}
+          {% if "platform.manage_plans" in platform_caps %}<a class="button button--link" href="{% purl 'plans:list' %}">💳 {% translate "Plans" %}</a>{% endif %}
           {% if "platform.verify_tenants" in platform_caps %}<a class="button button--link" href="{% purl 'onboarding:review_list' %}">🛡️ {% translate "Verification" %}</a>{% endif %}
           <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}
             <button class="button button--link" type="submit">🚪 {% translate "Sign out" %}</button>

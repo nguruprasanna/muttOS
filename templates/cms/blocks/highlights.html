@@ -1,0 +1,10 @@
+{% load wagtailcore_tags %}<section class="highlights">
+  {% if value.heading %}<h2>{{ value.heading }}</h2>{% endif %}
+  <div class="tiles">{% for card in value.cards %}
+    <article class="card highlight">
+      {% if card.icon %}<div class="highlight__icon" aria-hidden="true">{{ card.icon }}</div>{% endif %}
+      <h3>{% if card.link %}<a href="{% pageurl card.link %}">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}</h3>
+      {% if card.text %}<p>{{ card.text }}</p>{% endif %}
+    </article>
+  {% endfor %}</div>
+</section>

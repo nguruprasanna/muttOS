@@ -20,6 +20,51 @@ Locally, platform storage is the disk (`private_media/`).
 **A Google Drive connection is not a backup.** PostgreSQL and the platform buckets are
 backed up separately (see backup-restore.md).
 
+## The mutt's choice: our server or Google Drive
+
+Owners and managers choose under **Files → Where new files are saved**:
+
+- **Our server** (default): counts towards the mutt's plan (see below).
+- **Google Drive**: only once Drive is connected. Uses the mutt's own Google space,
+  and website photos and videos are also copied there.
+
+Connecting Drive switches the choice to Google Drive; disconnecting switches it back to
+our server. Existing files stay where they were stored.
+
+## Plans: how much server storage a mutt gets
+
+| Plan (default values) | ₹ / month | Server storage | Largest file | Videos |
+|---|---|---|---|---|
+| Community (free, default) | 0 | 2 GB | 50 MB | ✓ |
+| Basic | 699 | 25 GB | 200 MB | ✓ |
+| Pro | 2,499 | 100 GB | 200 MB | ✓ |
+
+- **Editable:** platform admins change all values at `/platform/plans/` and can add
+  plans. Each mutt's plan is assigned on its verification page, with an optional "paid
+  until" date. Online payment will set this automatically in Phase E.
+- **No plan, or paid period ended:** the mutt uses the default plan. Nothing is ever
+  deleted; new server uploads are refused once over the limit.
+- **What counts:** Files-area files kept on our server, plus **all** website photos,
+  documents and videos. Google Drive files never count.
+- **Where it is enforced:** the Files area, Wagtail image and document uploads
+  (including multi-upload), and background copies. Messages state the plan, the limit
+  and what to do next.
+- **Usage is shown** on the dashboard, the Files page and the platform review page.
+- **Platform limit:** no single file can exceed 250 MB (`UPLOAD_HARD_LIMIT_BYTES`),
+  because uploads are currently processed in memory. Streaming uploads are needed
+  before allowing larger files.
+
+## Videos
+
+- The Files area accepts **MP4, MOV and WebM**, alongside PDF, JPG, PNG and WebP.
+  Every file's real signature is checked, not just its name.
+- On the website, upload an MP4 or WebM under **Documents** and add a **Video** block
+  (optional cover photo).
+- Videos load only when the visitor presses play (`preload="none"`), to save mobile
+  data.
+- If website media is served from a bucket or CDN, set `PUBLIC_MEDIA_ORIGIN` so the
+  CSP allows it.
+
 ## Folder layout (in every backend)
 
 ```text

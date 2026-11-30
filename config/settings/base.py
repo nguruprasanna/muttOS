@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.onboarding",
     "apps.integrations",
     "apps.documents",
+    "apps.plans",
 ]
 
 MIDDLEWARE = [
@@ -184,8 +185,11 @@ CONTENT_SECURITY_POLICY_ADMIN = (
     "frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; "
     "object-src 'none'"
 )
+# Public media may live on a bucket/CDN origin in production (PUBLIC_MEDIA_ORIGIN).
+PUBLIC_MEDIA_ORIGIN = env("PUBLIC_MEDIA_ORIGIN", "")
 CONTENT_SECURITY_POLICY = (
-    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+    f"default-src 'self'; img-src 'self' data: {PUBLIC_MEDIA_ORIGIN}; "
+    f"media-src 'self' {PUBLIC_MEDIA_ORIGIN}; style-src 'self'; script-src 'self'; "
     "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
     "form-action 'self'; object-src 'none'"
 )
@@ -217,6 +221,10 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 PRIVATE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
+# Absolute ceiling for any single upload, whatever the plan says. Files are currently
+# processed in memory; raise only together with streaming uploads (see docs/storage).
+UPLOAD_HARD_LIMIT_BYTES = 250 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # bigger uploads spool to a temp file
 MALWARE_SCANNER = env("MALWARE_SCANNER", "noop")
 
 # --- Secrets at rest ------------------------------------------------------------------
@@ -286,7 +294,10 @@ WAGTAILSEARCH_BACKENDS = {"default": {"BACKEND": "wagtail.search.backends.databa
 WAGTAILIMAGES_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 WAGTAILIMAGES_MAX_IMAGE_PIXELS = 64_000_000
 WAGTAILIMAGES_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
-WAGTAILDOCS_EXTENSIONS = ["pdf"]
+# Documents include videos (MP4/WebM) for the website's video block.
+WAGTAILDOCS_EXTENSIONS = ["pdf", "mp4", "webm"]
+WAGTAILIMAGES_IMAGE_FORM_BASE = "apps.cms.forms.TenantImageForm"
+WAGTAILDOCS_DOCUMENT_FORM_BASE = "apps.cms.forms.TenantDocumentForm"
 WAGTAILDOCS_SERVE_METHOD = "serve_view"
 WAGTAILIMAGES_IMAGE_MODEL = "cms.TenantImage"
 WAGTAILDOCS_DOCUMENT_MODEL = "cms.TenantDocument"

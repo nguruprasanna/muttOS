@@ -5,6 +5,7 @@ from typing import Any
 from celery import shared_task
 
 from apps.core.context import job_id_var, source_var
+from apps.plans.services import QuotaError
 from apps.tenants.context import tenant_context
 from apps.tenants.models import Tenant
 
@@ -65,6 +66,8 @@ def mirror_media(self: Any, *, tenant_id: str, kind: str, object_id: int) -> str
             raise self.retry(exc=exc, countdown=retry_countdown(self.request.retries)) from exc
         except StorageError:
             return "failed"  # permanent (revoked, quota): no endless retries
+        except QuotaError:
+            return "skipped"  # e.g. a video larger than the plan allows for copies
         return "stored"
     finally:
         job_id_var.reset(token_job)

@@ -94,7 +94,7 @@ def test_owner_uploads_and_downloads_evidence(client, registered) -> None:  # ty
     ("name", "content", "msg"),
     [
         ("fake.pdf", b"MZ\x90\x00 not a pdf", "does not look like"),
-        ("script.html", b"<script>", "PDF, JPG or PNG"),
+        ("script.html", b"<script>", "file types"),
         ("big.pdf", PDF + b"0" * (11 * 1024 * 1024), "too large"),
     ],
 )

@@ -1,0 +1,8 @@
+{% load i18n %}{% if page.address or page.phone or page.email %}
+  <section class="card" aria-labelledby="contact-h">
+    <h2 id="contact-h">📍 {% translate "Visit & contact" %}</h2>
+    {% if page.address %}<p>{{ page.address|linebreaksbr }}</p>{% endif %}
+    {% if page.phone %}<p>📞 <a href="tel:{{ page.phone }}">{{ page.phone }}</a></p>{% endif %}
+    {% if page.email %}<p>✉️ <a href="mailto:{{ page.email }}">{{ page.email }}</a></p>{% endif %}
+  </section>
+{% endif %}

@@ -41,6 +41,10 @@ Useful places:
 
 - `/register/`: register a mutt (after signing in)
 - `/{slug}/manage/`: mutt dashboard, with "Edit website" leading to Wagtail at `/cms/`
+- **See a sample website:** http://localhost:8000/sample-bengaluru/ (Festival design,
+  sample photos). Sign in as its owner, open **Edit website**, then the **Design** tab
+  to try the other templates and colours.
+- `/platform/plans/`: storage plans (server storage per plan), as `platform-admin@example.test`
 - `/{slug}/manage/files/` and `/{slug}/manage/integrations/`: Files area and Google
   Drive connection. Locally this is a **simulated** Drive, so no Google account is
   needed.

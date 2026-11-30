@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Plan" %}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'plans:list' %}">← {% translate "Plans" %}</a></p>
+  <h1>{% if plan %}{{ plan.name }}{% else %}{% translate "New plan" %}{% endif %}</h1>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "onboarding/_form_fields.html" %}
+    <button class="button button--primary button--block" type="submit">{% translate "Save" %}</button>
+  </form>
+{% endblock %}

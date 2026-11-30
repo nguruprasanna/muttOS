@@ -1,0 +1,7 @@
+{% load wagtailimages_tags %}<figure class="figure video">
+  <video controls preload="none" playsinline class="video__player" {% if value.poster %}{% image value.poster fill-1280x720 as poster %}poster="{{ poster.url }}"{% endif %}>
+    <source src="{{ value.video.file.url }}" type="{{ mime }}">
+    <a href="{{ value.video.file.url }}">{{ value.video.title }}</a>
+  </video>
+  {% if value.caption %}<figcaption>{{ value.caption }}</figcaption>{% endif %}
+</figure>

@@ -65,6 +65,7 @@ class PlatformCapability(models.TextChoices):
     VERIFY_TENANTS = "platform.verify_tenants"
     SUSPEND_TENANTS = "platform.suspend_tenants"
     FIELD_ONBOARD = "platform.field_onboard"
+    MANAGE_PLANS = "platform.manage_plans"
 
 
 C = Capability

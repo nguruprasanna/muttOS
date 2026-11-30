@@ -32,7 +32,14 @@ from . import folders
 from .backends.base import StorageBackend, StorageError, StorageUnavailable, sha256_hex
 from .backends.gdrive import GoogleDriveStorageBackend
 from .backends.local import LocalStorageBackend
-from .models import FileSource, FileStatus, StorageKind, StoredFile
+from .models import (
+    FileSource,
+    FileStatus,
+    StorageKind,
+    StoragePreference,
+    StorageTarget,
+    StoredFile,
+)
 
 
 def drive_backend(
@@ -51,7 +58,45 @@ def platform_backend(tenant_id: uuid.UUID) -> StorageBackend:
     return LocalStorageBackend(Path(settings.PRIVATE_MEDIA_ROOT) / "tenant-files", tenant_id)
 
 
+def storage_target(tenant: Tenant) -> str:
+    """The mutt's choice for new files; without an explicit choice, Drive when connected."""
+    with tenant_context(tenant):
+        preference = StoragePreference.objects.first()
+        account = IntegrationAccount.objects.filter(provider=Provider.GOOGLE_DRIVE).first()
+    if preference is not None:
+        return str(preference.target)
+    if account is not None and account.status != IntegrationStatus.DISCONNECTED:
+        return StorageTarget.GOOGLE_DRIVE
+    return StorageTarget.SERVER
+
+
+def set_storage_target(*, actor: Any, tenant: Tenant, target: str) -> None:
+    from apps.identity.permissions import require_capability
+    from apps.identity.roles import Capability
+
+    require_capability(actor, tenant, Capability.DOCUMENT_MANAGE)
+    if target not in StorageTarget.values:
+        raise ValueError(target)
+    if target == StorageTarget.GOOGLE_DRIVE:
+        from apps.integrations.services import connected_account
+
+        if connected_account(tenant) is None:
+            raise StorageUnavailable("drive_not_connected")
+    _set_target(tenant, target, actor)
+    audit.record(
+        "document.storage_target_changed", tenant=tenant, actor=actor, metadata={"target": target}
+    )
+
+
+def _set_target(tenant: Tenant, target: str, actor: Any = None) -> None:
+    user = actor if getattr(actor, "is_authenticated", False) else None
+    with tenant_context(tenant):
+        StoragePreference.objects.update_or_create(defaults={"target": target, "updated_by": user})
+
+
 def backend_for_new_files(tenant: Tenant) -> StorageBackend:
+    if storage_target(tenant) == StorageTarget.SERVER:
+        return platform_backend(tenant.pk)
     with tenant_context(tenant):
         account = IntegrationAccount.objects.filter(provider=Provider.GOOGLE_DRIVE).first()
     if account is not None and account.status == IntegrationStatus.CONNECTED:
@@ -60,6 +105,7 @@ def backend_for_new_files(tenant: Tenant) -> StorageBackend:
         IntegrationStatus.REVOKED,
         IntegrationStatus.ERROR,
     ):
+        # Never silently put the mutt's files somewhere it did not choose.
         raise StorageUnavailable("drive_access_lost")
     return platform_backend(tenant.pk)
 
@@ -94,10 +140,15 @@ def store_file(
     owner_id: str = "",
     day: date | None = None,
 ) -> StoredFile:
+    from apps.core.uploads import VIDEO_EXTENSIONS
+    from apps.plans.services import check_upload
+
     folder = folders.resolve(folder_key, day or timezone.localdate())
     folder_path = "/".join(folder)
     digest = sha256_hex(content)
     backend = backend_for_new_files(tenant)
+    extension = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    on_server = backend.kind in (StorageKind.LOCAL, StorageKind.S3)
 
     with tenant_context(tenant), transaction.atomic():
         existing = (
@@ -108,6 +159,10 @@ def store_file(
         )
         if existing is not None and existing.status == FileStatus.STORED:
             return existing  # duplicate upload: same file already stored here
+        # Plan limits (file size; server quota only for files kept on our storage).
+        check_upload(
+            tenant, len(content), on_server=on_server, is_video=extension in VIDEO_EXTENSIONS
+        )
         stored = existing or StoredFile(
             backend=backend.kind,
             folder_key=folder_key,

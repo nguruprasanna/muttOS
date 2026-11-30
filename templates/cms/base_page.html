@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% load i18n wagtailcore_tags cms_tags tenant_urls %}
 {% block title %}{% if page.pk != home.pk %}{{ page.seo_title|default:page.title }} · {% endif %}{{ home.title }}{% endblock %}
+{% block body_class %}theme-{{ home.theme|lower }} layout-{{ home.layout|lower }}{% endblock %}
 {% block brand %}<a class="brand" href="{% pageurl home %}">🛕 {{ home.title }}</a>{% endblock %}
 {% block site_nav %}
   <nav class="site-nav" aria-label="{% translate 'Mutt website' %}">
     <div class="container site-nav__inner">
-      <a href="{% pageurl home %}" {% if page.pk == home.pk %}aria-current="page"{% endif %}>🏠 {% translate "Home" %}</a>
+      <a href="{% pageurl home %}" {% if page.pk == home.pk %}aria-current="page"{% endif %}>🏠 {% translate "Home" context "mutt website menu" %}</a>
       {% for item in menu_pages %}
         <a href="{% pageurl item %}" {% if item.pk == page.pk %}aria-current="page"{% endif %}>{{ item.title }}</a>
       {% endfor %}

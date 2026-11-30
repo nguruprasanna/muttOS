@@ -13,6 +13,9 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         ensure_cms_bootstrap()
+        from apps.plans.services import ensure_default_plans
+
+        ensure_default_plans()
         leftover = remove_unconfigured_locales()
         self.stdout.write(
             self.style.SUCCESS(

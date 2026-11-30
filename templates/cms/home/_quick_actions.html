@@ -1,0 +1,5 @@
+{% load i18n wagtailcore_tags %}<nav class="tiles quick-actions" aria-label="{% translate 'Quick links' %}">
+  {% for item in menu_pages %}<a class="button button--block" href="{% pageurl item %}">{{ item.title }}</a>{% endfor %}
+  {% if page.map_url %}<a class="button button--block" href="{{ page.map_url }}" rel="noopener">🗺️ {% translate "Directions" %}</a>{% endif %}
+  {% if page.phone %}<a class="button button--block" href="tel:{{ page.phone }}">📞 {% translate "Call" %}</a>{% endif %}
+</nav>

@@ -161,6 +161,10 @@ def complete_connect(
         from apps.documents.services import drive_backend
 
         drive_backend(tenant, account, client).ensure_root()  # proves Drive works
+        from apps.documents.models import StorageTarget
+        from apps.documents.services import _set_target
+
+        _set_target(tenant, StorageTarget.GOOGLE_DRIVE, request.user)
     return tenant
 
 
@@ -242,6 +246,10 @@ def disconnect(*, actor: Any, tenant: Tenant, client: google.GoogleClient | None
             actor=actor,
             metadata={"provider": account.provider},
         )
+        from apps.documents.models import StorageTarget
+        from apps.documents.services import _set_target
+
+        _set_target(tenant, StorageTarget.SERVER, actor)  # new files go to our server
 
 
 def check_health(tenant: Tenant) -> Any:

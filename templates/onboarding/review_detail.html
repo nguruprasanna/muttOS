@@ -27,6 +27,15 @@
   <section class="card"><h2>{% translate "Documents" %}</h2>{% include "onboarding/_documents.html" with can_upload=False %}</section>
 
   <section class="card">
+    <h2>💳 {% translate "Plan & storage" %}</h2>
+    {% include "documents/_usage.html" %}
+    <form method="post" action="{% url 'plans:assign' t.pk %}" class="form">{% csrf_token %}
+      {% for f in plan_form %}{% include "onboarding/_field.html" %}{% endfor %}
+      <button class="button">{% translate "Save plan" %}</button>
+    </form>
+  </section>
+
+  <section class="card">
     <h2>{% translate "Decision" %}</h2>
     <div class="tiles">
       {% if t.status == "SUBMITTED" %}

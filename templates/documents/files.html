@@ -4,13 +4,28 @@
 {% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
 {% block content %}
   <h1>📁 {% translate "Files" %}</h1>
-  {% if drive and drive.status == "CONNECTED" %}
-    <p class="lead">☁️ {% translate "New files are saved in your Google Drive" %}{% if drive.account_email %} ({{ drive.account_email }}){% endif %}.</p>
-  {% elif drive and drive.status != "DISCONNECTED" %}
-    <div class="alert alert--error" role="alert">⚠️ {% translate "We lost access to your Google Drive. New files cannot be saved until it is connected again." %}</div>
-  {% else %}
-    <p class="lead">🔒 {% translate "Files are kept safely on platform storage." %}</p>
+  {% include "documents/_usage.html" %}
+
+  {% if drive and drive.status != "CONNECTED" and drive.status != "DISCONNECTED" and target == "GOOGLE_DRIVE" %}
+    <div class="alert alert--error" role="alert">⚠️ {% translate "We lost access to your Google Drive. Connect it again, or choose “Our server” below." %}</div>
   {% endif %}
+
+  <section class="card" aria-labelledby="where-h">
+    <h2 id="where-h">💾 {% translate "Where new files are saved" %}</h2>
+    {% if can_manage and drive_connected %}
+      <form method="post" action="{% turl 'tenant:storage_target' %}" class="form">{% csrf_token %}
+        <fieldset class="choice-list"><legend class="sr-only">{% translate "Save new files to" %}</legend>
+          {% for radio in target_form.target %}<label class="choice">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+        </fieldset>
+        <p class="help">{% translate "Our server: counts towards your plan's storage. Google Drive: uses the mutt's own Google space (website photos are also copied there)." %}</p>
+        <button class="button" type="submit">{% translate "Save choice" %}</button>
+      </form>
+    {% elif target == "GOOGLE_DRIVE" %}
+      <p>☁️ {% translate "Your Google Drive" %}{% if drive.account_email %} ({{ drive.account_email }}){% endif %}</p>
+    {% else %}
+      <p>🖥️ {% translate "Our server" %} – {% translate "connect Google Drive from the dashboard to save files in the mutt's own Drive instead." %}</p>
+    {% endif %}
+  </section>
 
   <table class="table">
     <thead><tr><th>{% translate "File" %}</th><th>{% translate "Folder" %}</th><th>{% translate "Status" %}</th><th></th></tr></thead>

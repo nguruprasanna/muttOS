@@ -71,3 +71,28 @@ class StoredFile(TenantOwnedModel):
 
     def __str__(self) -> str:
         return f"{self.folder_path}/{self.name}"
+
+
+class StorageTarget(models.TextChoices):
+    SERVER = "SERVER", _("Our server")
+    GOOGLE_DRIVE = "GOOGLE_DRIVE", _("Your Google Drive")
+
+
+class StoragePreference(TenantOwnedModel):
+    """Where NEW files go. Server storage counts against the mutt's plan; Google Drive
+    uses the mutt's own Google space. Website photos/videos are always on the server
+    (and copied to Drive when Drive is the choice)."""
+
+    target = models.CharField(
+        max_length=16, choices=StorageTarget.choices, default=StorageTarget.SERVER
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["tenant"], name="one_storage_preference")]
+
+    def __str__(self) -> str:
+        return self.get_target_display()

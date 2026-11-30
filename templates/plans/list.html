@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Plans" %}{% endblock %}
+{% block content %}
+  <h1>💳 {% translate "Plans" %}</h1>
+  <p class="lead">{% translate "How much server storage each mutt gets. Google Drive space is the mutt's own and is not limited here." %}</p>
+  <table class="table">
+    <thead><tr><th>{% translate "Plan" %}</th><th>₹/{% translate "month" %}</th><th>{% translate "Server storage" %}</th><th>{% translate "Largest file" %}</th><th>{% translate "Videos" %}</th><th>{% translate "Mutts" %}</th></tr></thead>
+    <tbody>{% for p in plans %}
+      <tr>
+        <td><a href="{% url 'plans:edit' p.pk %}">{{ p.name }}</a>{% if p.is_default %} <span class="badge">{% translate "default" %}</span>{% endif %}{% if not p.is_active %} <span class="badge">{% translate "inactive" %}</span>{% endif %}</td>
+        <td>{{ p.monthly_price_rupees }}</td><td>{{ p.storage_quota_bytes|filesizeformat }}</td>
+        <td>{{ p.max_upload_bytes|filesizeformat }}</td><td>{{ p.allow_video|yesno:"✓,–" }}</td>
+        <td>{% for k, v in counts.items %}{% if k == p.pk %}{{ v }}{% endif %}{% endfor %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  <p><a class="button" href="{% url 'plans:new' %}">➕ {% translate "New plan" %}</a></p>
+  <p class="muted">{% translate "Mutts without an assigned plan, or whose paid period has ended, use the default plan. Assign plans from a mutt's verification page." %}</p>
+{% endblock %}

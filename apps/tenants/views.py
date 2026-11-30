@@ -53,6 +53,10 @@ def manage_dashboard(request: HttpRequest) -> HttpResponse:
             and (profile.contact_phone or profile.contact_email)
         )
         context["documents_count"] = len(list_documents(tenant))
+    if Capability.DOCUMENT_VIEW in caps:
+        from apps.plans.services import usage
+
+        context["usage"] = usage(tenant)
     site = TenantSite.objects.filter(tenant=tenant).select_related("home_page").first()
     if site is not None:
         context["cms_edit_url"] = f"/{settings.CMS_ADMIN_PATH}pages/{site.home_page.pk}/"

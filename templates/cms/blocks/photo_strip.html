@@ -1,0 +1,4 @@
+{% load wagtailimages_tags %}<section class="photo-strip">
+  {% if value.heading %}<h2>{{ value.heading }}</h2>{% endif %}
+  <div class="gallery">{% for photo in value.photos %}{% image photo fill-600x450 class="figure__img" %}{% endfor %}</div>
+</section>

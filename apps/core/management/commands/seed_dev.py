@@ -104,6 +104,8 @@ class Command(BaseCommand):
                     # Upgrade data seeded by older versions (CMS site, Wagtail groups).
                     provision_tenant_cms(existing)
                     sync_all_cms_groups(existing)
+                    if spec["target"] == "PUBLISHED":
+                        _showcase(existing, layout="FESTIVAL", theme="SAFFRON")
                     self.stdout.write(f"  exists: {spec['slug']}")
                     continue
                 owner = _user(f"owner@{spec['slug']}.{DOMAIN}", f"Owner – {spec['slug']}")
@@ -138,6 +140,7 @@ class Command(BaseCommand):
                     tenant_services.verify(tenant, actor=admin)
                     tenant_services.set_publication(tenant, actor=owner, published=True)
                     _sample_content(tenant)
+                    _showcase(tenant, layout="FESTIVAL", theme="SAFFRON")
                 self.stdout.write(
                     self.style.SUCCESS(f"  created: {spec['slug']} ({spec['target']})")
                 )
@@ -215,3 +218,94 @@ def _sample_content(tenant: Tenant) -> None:
     )
     news.add_child(instance=post)
     post.save_revision(log_action=False).publish(log_action=False)
+
+
+from apps.cms.models import BlogIndexPage, EventIndexPage  # noqa: E402
+
+
+def _showcase(tenant: Tenant, *, layout: str, theme: str) -> None:
+    """Idempotently give the sample site photos, a design, and home-page sections."""
+    from django.core.files.base import ContentFile
+
+    from apps.cms.models import BlogPage, GalleryImage, GalleryPage, TenantImage, TenantSite
+
+    from ._sample_images import sample_photo
+
+    site = TenantSite.objects.get(tenant=tenant)
+    home = site.home_page.specific
+    if home.hero_image_id:
+        return
+    titles = [
+        "Gopuram at sunrise",
+        "Evening deepa",
+        "Utsava procession",
+        "Annadana hall",
+        "Tulasi brindavana",
+        "Festival lamps",
+    ]
+    images = [
+        TenantImage.objects.create(
+            title=f"{title} (sample)",
+            collection=site.collection,
+            file=ContentFile(sample_photo(i, title), name=f"sample-{i}.jpg"),
+        )
+        for i, title in enumerate(titles)
+    ]
+    for image in images:
+        image._set_image_file_metadata()
+        image.save()
+
+    gallery = home.get_children().type(GalleryPage).first().specific
+    gallery.intro = "<p>Moments from the mutt (fictional sample photos).</p>"
+    gallery.gallery_images.all().delete()
+    for i, image in enumerate(images):
+        gallery.gallery_images.add(GalleryImage(image=image, caption=image.title, sort_order=i))
+    gallery.save_revision(log_action=False).publish(log_action=False)
+
+    news = home.get_children().type(BlogIndexPage).first()
+    for post in BlogPage.objects.child_of(news):
+        post.feed_image = images[3]
+        post.save_revision(log_action=False).publish(log_action=False)
+
+    home.hero_image = images[0]
+    home.layout, home.theme = layout, theme
+    home.body = [
+        (
+            "highlights",
+            {
+                "heading": "At the mutt",
+                "cards": [
+                    {
+                        "icon": "🪔",
+                        "title": "Daily pooja",
+                        "text": "Abhisheka, alankara and mangalarati every day.",
+                        "link": None,
+                    },
+                    {
+                        "icon": "🍛",
+                        "title": "Annadana",
+                        "text": "Prasada for all devotees after the noon pooja.",
+                        "link": None,
+                    },
+                    {
+                        "icon": "📿",
+                        "title": "Parayana",
+                        "text": "Group recitation every Thursday evening.",
+                        "link": None,
+                    },
+                ],
+            },
+        ),
+        ("photo_strip", {"heading": "Recent photos", "photos": images[1:5]}),
+        (
+            "call_to_action",
+            {
+                "title": "Plan your visit",
+                "text": "Timings, directions and festival dates – all in one place.",
+                "button_label": "See events",
+                "page": home.get_children().type(EventIndexPage).first(),
+                "url": "",
+            },
+        ),
+    ]
+    home.save_revision(log_action=False).publish(log_action=False)

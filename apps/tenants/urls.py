@@ -21,6 +21,7 @@ urlpatterns = [
     path("manage/documents/", onboarding_views.tenant_documents, name="documents"),
     path("manage/documents/<uuid:document_id>/", onboarding_views.tenant_document, name="document"),
     path("manage/files/", document_views.files_page, name="files"),
+    path("manage/files/storage/", document_views.storage_target, name="storage_target"),
     path(
         "manage/files/<uuid:file_id>/download/", document_views.file_download, name="file_download"
     ),

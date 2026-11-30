@@ -19,6 +19,11 @@ def _queue(instance: Any, kind: str) -> None:
     )
     if site is None or connected_account(site.tenant) is None:
         return
+    from .models import StorageTarget
+    from .services import storage_target
+
+    if storage_target(site.tenant) != StorageTarget.GOOGLE_DRIVE:
+        return  # the mutt chose to keep everything on our server
     from .tasks import mirror_media
 
     tenant_id, object_id = str(site.tenant_id), instance.pk

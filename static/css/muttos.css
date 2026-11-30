@@ -150,7 +150,7 @@ h2 { font-size: 1.35rem; margin: var(--space-4) 0 var(--space-2); }
   border: 1px solid var(--color-border); font-size: 0.95rem;
 }
 
-.site-footer { margin-top: var(--space-5); padding: var(--space-4) 0; color: var(--color-muted); font-size: 1rem; }
+.site-footer { margin-top: var(--space-5); padding-top: var(--space-4); padding-bottom: var(--space-4); color: var(--color-muted); font-size: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
@@ -186,3 +186,45 @@ blockquote { border-left: 4px solid var(--color-primary); margin: var(--space-3)
 .inline-form { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: end; }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--color-border); vertical-align: top; }
+
+/* --- Storage --- */
+.usage progress { width: 100%; height: 1.25rem; accent-color: var(--color-primary); }
+.choice-list { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap);
+  padding: 0 var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius); }
+.choice input { width: 1.4rem; height: 1.4rem; accent-color: var(--color-primary); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* --- Home page designs --- */
+.banner { position: relative; margin: 0 calc(-1 * var(--space-3)) var(--space-4); border-radius: 0 0 var(--radius) var(--radius);
+  overflow: hidden; background: var(--color-primary); color: var(--color-on-primary); min-height: 14rem; display: grid; }
+.banner__img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; display: block; }
+.banner__text { grid-area: 1 / 1; align-self: end; padding: var(--space-5) var(--space-4) var(--space-4);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72)); color: #fff; }
+.banner__text h1 { margin: 0 0 var(--space-2); font-size: clamp(1.8rem, 5vw, 2.8rem); }
+.banner__tagline { font-size: 1.2rem; margin: 0; }
+.banner__day { display: inline-block; margin: var(--space-3) 0 0; padding: var(--space-1) var(--space-3);
+  border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #1f1a14; font-weight: 700; }
+.two-col { display: grid; gap: var(--space-4); }
+@media (min-width: 48rem) { .two-col { grid-template-columns: 1fr 1fr; } }
+.mosaic { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); margin: var(--space-3) 0; }
+.mosaic__item { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); display: block; aspect-ratio: 4 / 3; }
+.mosaic__item--big { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+@media (min-width: 48rem) { .mosaic__item--big { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; } }
+.layout-simple .site-nav a, .layout-simple .button { font-size: 1.15rem; }
+.highlight__icon { font-size: 2rem; }
+.cta { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius); background: var(--color-notice-bg); text-align: center; }
+.video__player { width: 100%; border-radius: var(--radius); background: #000; }
+
+/* --- Colour themes (AA contrast checked for text and buttons) --- */
+.theme-maroon { --color-primary: #7f1d1d; --color-primary-hover: #5f1414; --color-bg: #fdf7f2; --color-notice-bg: #fbeee0; }
+.theme-temple_green { --color-primary: #166534; --color-primary-hover: #14532d; --color-bg: #f6fbf5; --color-notice-bg: #e8f5e3; }
+.theme-peacock { --color-primary: #0f5e75; --color-primary-hover: #0b4a5c; --color-bg: #f4fafc; --color-notice-bg: #e3f2f7; }
+@media (prefers-color-scheme: dark) {
+  .theme-maroon { --color-primary: #fca5a5; --color-primary-hover: #fecaca; --color-bg: #1a1011; --color-notice-bg: #3a1a1a; }
+  .theme-temple_green { --color-primary: #86efac; --color-primary-hover: #bbf7d0; --color-bg: #0f1711; --color-notice-bg: #17301f; }
+  .theme-peacock { --color-primary: #67e8f9; --color-primary-hover: #a5f3fc; --color-bg: #0d1619; --color-notice-bg: #12303a; }
+}
+.announcement { display: flex; gap: var(--space-2); align-items: flex-start; }
+.announcement p { margin: 0; }
+.photo-strip .gallery { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }

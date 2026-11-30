@@ -35,6 +35,8 @@ an ADR.
 | T11 | **Google Cloud project ownership** and Google OAuth app verification: which legal entity owns the project and passes Google's branding review (needed before live Drive leaves "Testing" mode) | Fake mode locally; live mode ready when credentials are supplied |
 | T12 | **Which Google account a mutt should use** (a dedicated mutt account vs a trustee's personal one) and whether Workspace mutts should use **Shared Drives** | The UI recommends the mutt's own account. Shared Drives are not supported yet |
 | T13 | **Platform storage provider and region** for production (AWS ap-south-1 vs R2 vs MinIO on our own servers), plus bucket retention and versioning | S3-compatible backend ready |
+| T14 | **Plan sizes and prices**: confirm the starting values (Community 2 GB / 50 MB files free; Basic ₹699, 25 GB; Pro ₹2,499, 100 GB) and whether the free plan includes video | Editable at `/platform/plans/` |
+| T15 | **Large videos**: anything above 250 MB needs streaming uploads (and ideally a video service with transcoding) | 250 MB hard limit |
 | T7 | **MFA method** for privileged roles (TOTP vs WebAuthn vs WhatsApp OTP) | Step-up hook exists |
 
 ## Never decided in code (needs a CA or lawyer)

@@ -1,0 +1,5 @@
+{% load wagtailcore_tags %}<section class="cta">
+  <h2>{{ value.title }}</h2>
+  {% if value.text %}<p>{{ value.text }}</p>{% endif %}
+  <a class="button button--primary" href="{% if value.page %}{% pageurl value.page %}{% else %}{{ value.url }}{% endif %}">{{ value.button_label }}</a>
+</section>
