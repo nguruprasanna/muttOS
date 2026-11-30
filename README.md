@@ -36,12 +36,15 @@ Fictional seed tenants:
 | http://localhost:8000/sample-chennai/ | under review (staff preview only) |
 | http://localhost:8000/sample-udupi/ | draft (staff preview only) |
 | `sample-mysuru` | recorded by the field volunteer, draft, no owner yet |
+| **http://localhost:8000/saligramammutt/** (or http://saligramammutt.localhost:8000/) | **showcase:** Sri Raghavendra Swamy Mutt, Saligramam (Chennai), built by the team from public facts only. Mutt admin `owner@saligramammutt.example.test`, website editor `editor@saligramammutt.example.test` |
 
 Useful places:
 
 - **`/studio/`: the platform console and AI Studio** (`platform-admin@example.test` or
   `team@example.test`). Use **Add a mutt with AI**, describe the mutt, and compare the
   four designs. See [docs/studio.md](docs/studio.md)
+- `/{slug}/manage/media/`: **Photos & videos** for mutt admins: upload photos, share
+  YouTube links, choose the cover photo
 - `/register/`: self-registration (off by default; `SELF_REGISTRATION_ENABLED`)
 - `/{slug}/manage/`: mutt dashboard, with "Edit website" leading to Wagtail at `/cms/`
 - **See a sample website:** http://localhost:8000/sample-bengaluru/ (Divya template,

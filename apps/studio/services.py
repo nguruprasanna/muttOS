@@ -7,6 +7,7 @@ from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.html import escape
 
 from apps.audit import service as audit
 from apps.identity.permissions import require_platform_capability
@@ -137,6 +138,22 @@ def ask(*, project: StudioProject, actor: Any, instruction: str) -> StudioMessag
     return pending
 
 
+def _audience(message: StudioMessage) -> str:
+    """Whose API key pays: the platform team's, or (later) the mutt's own studio key."""
+    from apps.identity.permissions import has_platform_capability
+
+    author = (
+        message.project.messages.filter(
+            role=MessageRole.TEAM, created_at__lte=message.created_at, author__isnull=False
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if author and has_platform_capability(author.author, PlatformCapability.USE_STUDIO):
+        return "team"
+    return "mutt"
+
+
 def run_generation(message: StudioMessage) -> None:
     from . import ai
 
@@ -157,6 +174,7 @@ def run_generation(message: StudioMessage) -> None:
             current=current["content"] if current else None,
             history=history[:-1],
             instruction=instruction,
+            audience=_audience(message),
         )
     except ai.GenerationError as exc:
         message.status, message.error = MessageStatus.FAILED, str(exc)[:200]
@@ -271,7 +289,10 @@ def apply_option(*, option: SiteOption, actor: Any, publish: bool) -> None:
         revision.publish(user=actor, skip_permission_checks=True)
     about = AboutPage.objects.child_of(home).first()
     if about is not None and content.get("about_paragraphs"):
-        about.body = [("paragraph", "".join(f"<p>{p}</p>" for p in content["about_paragraphs"]))]
+        # AI text is plain text: escape it before it becomes rich text.
+        about.body = [
+            ("paragraph", "".join(f"<p>{escape(p)}</p>" for p in content["about_paragraphs"]))
+        ]
         about_revision = about.save_revision(user=actor, log_action=True)
         if publish:
             about_revision.publish(user=actor, skip_permission_checks=True)

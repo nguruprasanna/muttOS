@@ -69,3 +69,24 @@ def has_platform_capability(user: Any, capability: PlatformCapability) -> bool:
 def require_platform_capability(user: Any, capability: PlatformCapability) -> None:
     if not has_platform_capability(user, capability):
         raise PermissionDenied(capability)
+
+
+def user_tenants(user: Any) -> list[Tenant]:
+    """The mutts where this user holds an active role (RLS lets a user read their own
+    memberships in every tenant)."""
+    if not _active(user):
+        return []
+    from apps.tenants.context import user_context
+
+    from .models import TenantMembership
+
+    with user_context(user.pk):
+        rows = (
+            TenantMembership.all_tenants.filter(user_id=user.pk, is_active=True)
+            .select_related("tenant")
+            .order_by("tenant__name")
+        )
+        seen: dict[Any, Tenant] = {}
+        for m in rows:
+            seen.setdefault(m.tenant_id, m.tenant)
+        return list(seen.values())

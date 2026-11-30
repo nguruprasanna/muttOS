@@ -1,0 +1,87 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static wagtailimages_tags tenant_urls %}
+{% block title %}{% translate "Photos & videos" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+  <div class="topbar">
+    <div><h1>{% translate "Photos & videos" %}</h1><p>{% translate "Add photos from your phone or computer and share YouTube videos. They appear on your website as thumbnails; visitors tap one to see it full size." %}</p></div>
+    <a class="btn" href="{% turl 'tenant:home' %}" target="_blank" rel="noopener"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "View website" %}</a>
+  </div>
+  {% if gallery.has_draft %}<div class="alert alert--notice u-between row">{% translate "There are photo or video changes waiting to be published." %}
+    {% if can_publish %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="publish"><button class="btn btn--sm btn--primary" type="submit">{% translate "Publish changes" %}</button></form>{% endif %}</div>{% endif %}
+
+  <div class="media-layout">
+    <div class="media-side">
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Add photos" %}</h2></div>
+        <form class="panel__body form" method="post" enctype="multipart/form-data" data-upload>{% csrf_token %}
+          <input type="hidden" name="action" value="upload">
+          <label class="drop" for="photos">
+            <svg class="icon icon--lg"><use href="{% static 'img/icons.svg' %}#upload"/></svg>
+            <b>{% translate "Choose photos" %}</b>
+            <small>{% blocktranslate with n=max_photos %}JPG, PNG or WebP · up to {{ n }} at a time{% endblocktranslate %}</small>
+            <span class="drop__picked" data-picked aria-live="polite"></span>
+          </label>
+          <input class="drop__input" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+          <div class="field"><label for="caption">{% translate "Caption (optional)" %}</label><input id="caption" name="caption" maxlength="250" placeholder="{% translate 'e.g. Aradhana 2026 – Rathotsava' %}"></div>
+          <button class="btn btn--primary" type="submit"><svg class="icon"><use href="{% static 'img/icons.svg' %}#upload"/></svg>{% if can_publish %}{% translate "Add to website" %}{% else %}{% translate "Add as draft" %}{% endif %}</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Share a YouTube video" %}</h2></div>
+        <form class="panel__body form" method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="video">
+          <div class="field"><label for="url">{% translate "YouTube link" %}</label><input id="url" name="url" required placeholder="https://youtu.be/…" inputmode="url" autocomplete="off"><span class="help">{% translate "Copy the link from YouTube's Share button. Videos stay on YouTube; they play only when a visitor taps them." %}</span></div>
+          <div class="field"><label for="vtitle">{% translate "Title (optional)" %}</label><input id="vtitle" name="title" maxlength="200" placeholder="{% translate 'e.g. Aradhana mahotsava highlights' %}"></div>
+          <button class="btn btn--primary" type="submit"><svg class="icon"><use href="{% static 'img/icons.svg' %}#play"/></svg>{% translate "Add video" %}</button>
+        </form>
+      </section>
+
+      {% if usage %}<section class="panel kpi">
+        <small>{% translate "Server storage" %}</small>
+        <b>{{ usage.used|filesizeformat }}</b>
+        <span>{% blocktranslate with limit=usage.limit|filesizeformat plan=usage.plan.name %}of {{ limit }} · {{ plan }} plan{% endblocktranslate %}</span>
+        <progress class="meter" max="100" value="{{ usage.percent }}" aria-label="{% translate 'Server storage used' %}">{{ usage.percent }}%</progress>
+      </section>{% endif %}
+    </div>
+
+    <div class="media-main">
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Videos" %} <span class="chip">{{ gallery.videos|length }}</span></h2></div>
+        <div class="panel__body">
+          {% if gallery.videos %}<ul class="mtiles mtiles--video">{% for v in gallery.videos %}
+            <li class="tile">
+              <a class="tile__img tile__img--video" href="{{ v.watch_url }}" target="_blank" rel="noopener"><img src="{{ v.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="tile__play" aria-hidden="true"></span></a>
+              <div class="tile__body"><b>{{ v.title|default:_("YouTube video") }}</b>
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_video"><input type="hidden" name="video" value="{{ v.youtube_id }}"><button class="btn btn--sm btn--ghost" type="submit" aria-label="{% translate 'Remove video' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg>{% translate "Remove" %}</button></form>
+              </div>
+            </li>{% endfor %}
+          </ul>{% else %}<p class="empty">{% translate "No videos yet. Paste a YouTube link on the left." %}</p>{% endif %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Photos" %} <span class="chip">{{ gallery.photos|length }}</span></h2><span class="u-muted u-hint">{% translate "The star marks the home-page cover photo." %}</span></div>
+        <div class="panel__body">
+          {% if gallery.photos %}<ul class="mtiles">{% for p in gallery.photos %}
+            <li class="tile{% if p.is_cover %} tile--cover{% endif %}">
+              <div class="tile__img">{% image p.image fill-360x270-c80 alt=p.caption loading="lazy" %}{% if p.is_cover %}<span class="tile__badge"><svg class="icon"><use href="{% static 'img/icons.svg' %}#star"/></svg>{% translate "Cover" %}</span>{% endif %}</div>
+              <div class="tile__body">
+                <form class="tile__caption" method="post">{% csrf_token %}<input type="hidden" name="action" value="caption"><input type="hidden" name="image" value="{{ p.image.pk }}">
+                  <label class="visually-hidden" for="cap-{{ p.image.pk }}">{% translate "Caption" %}</label>
+                  <input id="cap-{{ p.image.pk }}" name="caption" value="{{ p.caption }}" maxlength="250" placeholder="{% translate 'Add a caption' %}">
+                  <button class="btn btn--sm" type="submit">{% translate "Save" %}</button>
+                </form>
+                <div class="tile__actions">
+                  {% if not p.is_cover %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cover"><input type="hidden" name="image" value="{{ p.image.pk }}"><button class="btn btn--sm btn--ghost" type="submit"><svg class="icon"><use href="{% static 'img/icons.svg' %}#star"/></svg>{% translate "Use as cover" %}</button></form>{% endif %}
+                  <form method="post" data-confirm="{% translate 'Remove this photo from the website?' %}">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="image" value="{{ p.image.pk }}"><button class="btn btn--sm btn--ghost" type="submit" title="{% translate 'Remove' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg><span class="visually-hidden">{% translate "Remove photo" %}</span></button></form>
+                </div>
+              </div>
+            </li>{% endfor %}
+          </ul>{% else %}<p class="empty">{% translate "No photos yet. Add your first ones on the left." %}</p>{% endif %}
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/mutt.js' %}" defer></script>{% endblock %}

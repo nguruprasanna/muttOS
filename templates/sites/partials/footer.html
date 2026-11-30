@@ -10,6 +10,6 @@
         {% for item in site.menu %}<p><a href="{{ item.url }}">{{ item.title }}</a></p>{% endfor %}
       </div>
     </div>
-    <div class="s-footer__base"><span>© {% now "Y" %} {{ site.name }}</span><span>{% blocktranslate %}Website by {{ PLATFORM_NAME }}{% endblocktranslate %}</span></div>
+    <div class="s-footer__base"><span>© {% now "Y" %} {{ site.name }}</span><span>{% blocktranslate %}Website by {{ PLATFORM_NAME }}{% endblocktranslate %} · <a href="{{ site.login_url }}" rel="nofollow">{% translate "Mutt admin sign-in" %}</a></span></div>
   </div>
 </footer>

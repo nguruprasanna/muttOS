@@ -1,0 +1,38 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Design & colours" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+  <form method="post" data-design data-preview-url="{{ preview_url }}">{% csrf_token %}
+    <div class="topbar">
+      <div><h1>{% translate "Design & colours" %}</h1><p>{% translate "Choose one of the four designs and a colour theme. The previews show your real website; nothing changes until you press Apply." %}</p></div>
+      <button class="btn btn--primary" type="submit"><svg class="icon"><use href="{% static 'img/icons.svg' %}#check"/></svg>{% translate "Apply to website" %}</button>
+    </div>
+
+    <section class="panel u-mb">
+      <div class="panel__head"><h2>{% translate "Colours" %}</h2></div>
+      <fieldset class="panel__body swatches"><legend class="visually-hidden">{% translate "Colours" %}</legend>
+        {% for value, label in palettes %}
+          <label class="swatch">
+            <input type="radio" name="palette" value="{{ value }}" {% if home.palette == value %}checked{% endif %}>
+            <span class="swatch__dot pal-{{ value|lower }}" aria-hidden="true"></span>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+    </section>
+
+    <fieldset class="designs"><legend class="visually-hidden">{% translate "Design" %}</legend>
+      {% for value, label in templates %}
+        <label class="panel design{% if home.site_template == value %} is-current{% endif %}">
+          <span class="thumb"><iframe src="{{ preview_url }}?template={{ value }}&amp;palette={{ home.palette }}" data-template="{{ value }}" title="{{ label }}" loading="lazy" tabindex="-1"></iframe></span>
+          <span class="design__body">
+            <input type="radio" name="template" value="{{ value }}" {% if home.site_template == value %}checked{% endif %}>
+            <span><b>{{ label|truncatewords:1|cut:"…" }}</b><small>{{ label }}</small></span>
+            {% if home.site_template == value %}<span class="chip chip--ok">{% translate "Current" %}</span>{% endif %}
+          </span>
+        </label>
+      {% endfor %}
+    </fieldset>
+  </form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/mutt.js' %}" defer></script>{% endblock %}

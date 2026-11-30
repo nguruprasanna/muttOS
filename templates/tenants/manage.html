@@ -1,95 +1,93 @@
-{% extends "base.html" %}
-{% load i18n tenant_urls %}
-{% block title %}{% translate "Dashboard" %} · {{ tenant.name }}{% endblock %}
-{% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% extends "console/mutt_base.html" %}
+{% load i18n static tenant_urls wagtailimages_tags %}
+{% block title %}{% translate "Overview" %} · {{ tenant.name }}{% endblock %}
 {% block content %}
-  <h1>{% translate "Dashboard" %}</h1>
-
-  <div class="tiles">
-    {% if cms_edit_url and "content.edit" in caps %}
-      <a class="button button--primary button--block" href="{{ cms_edit_url }}">✏️ {% translate "Edit website" %}</a>
-    {% endif %}
-    <a class="button button--block" href="{% turl 'tenant:home' %}">👁️ {% translate "View website" %}</a>
-    {% if "document.view" in caps %}<a class="button button--block" href="{% turl 'tenant:files' %}">📁 {% translate "Files" %}</a>{% endif %}
-    {% if "integration.manage" in caps %}<a class="button button--block" href="{% turl 'tenant:integrations' %}">🗂️ {% translate "Google Drive" %}</a>{% endif %}
+  <div class="topbar">
+    <div><h1>{% translate "Namaskara" %}{% if user.get_short_name %}, {{ user.get_short_name }}{% endif %} 🙏</h1><p>{{ tenant.name }}</p></div>
+    {% if can_media %}<div class="row"><a class="btn" href="{% turl 'tenant:news' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "Write news" %}</a>
+      <a class="btn btn--primary" href="{% turl 'tenant:media' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#image"/></svg>{% translate "Add photos & videos" %}</a></div>{% endif %}
   </div>
 
-  {% if tenant.status != "VERIFIED" and "tenant.manage_profile" in caps %}
-    <section class="card" aria-labelledby="steps-h">
-      <h2 id="steps-h">✅ {% translate "Get verified" %}</h2>
-      {% if tenant.status_reason and tenant.status == "DRAFT" %}
-        <div class="alert alert--notice">{% translate "Message from the verification team:" %} {{ tenant.status_reason }}</div>
-      {% endif %}
-      <ol class="checklist">
-        <li class="{% if profile_done %}done{% endif %}"><a href="{% turl 'tenant:profile' %}">{% translate "Mutt details and contact person" %}</a></li>
-        <li class="{% if documents_count %}done{% endif %}"><a href="{% turl 'tenant:documents' %}">{% translate "Upload documents" %}</a> <span class="muted">({{ documents_count }})</span></li>
-        <li class="{% if tenant.status != 'DRAFT' %}done{% endif %}">
-          {% if tenant.status == "DRAFT" %}
-            <form method="post" action="{% turl 'tenant:submit' %}">{% csrf_token %}
-              <button class="button button--primary" type="submit" {% if not profile_done %}disabled{% endif %}>📨 {% translate "Send for verification" %}</button>
-            </form>
-          {% else %}{% translate "Sent for verification" %} – <span class="badge">{{ tenant.get_status_display }}</span>{% endif %}
-        </li>
-        <li>{% translate "Make the website live (after verification)" %}</li>
-      </ol>
-    </section>
-  {% endif %}
+  <div class="role-note" role="note"><svg class="icon"><use href="{% static 'img/icons.svg' %}#users"/></svg>
+    <div><b>{% blocktranslate with role=membership_role|default:_("Platform team") %}Your role: {{ role }}{% endblocktranslate %}</b><br>
+    {% if "tenant.manage_members" in caps %}{% translate "You can change everything for this mutt: website, photos, news, design, files, Google Drive, verification and who has access." %}
+    {% elif "content.publish" in caps %}{% translate "You can update the website, photos and news and make changes live." %}
+    {% elif "content.edit" in caps %}{% translate "You can add photos, news and events. Your changes are saved as drafts, and the owner makes them live." %}
+    {% else %}{% translate "You can see this dashboard. Ask the owner if you need to change the website." %}{% endif %}</div>
+  </div>
 
-  <div class="tiles">
-    <section class="card" aria-labelledby="status-h">
-      <h2 id="status-h">🛡️ {% translate "Verification" %}</h2>
-      <p><span class="badge">{{ tenant.get_status_display }}</span></p>
-    </section>
-
-    <section class="card" aria-labelledby="site-h">
-      <h2 id="site-h">🌐 {% translate "Website" %}</h2>
-      <p><span class="badge">{{ tenant.get_publication_status_display }}</span></p>
-      {% if "tenant.publish" in caps and tenant.status == "VERIFIED" %}
-        <form method="post" action="{% turl 'tenant:publication' %}">{% csrf_token %}
-          {% if tenant.publication_status == "PUBLISHED" %}
-            <input type="hidden" name="publish" value="0">
-            <button class="button button--block" type="submit">🙈 {% translate "Hide website" %}</button>
-          {% else %}
-            <input type="hidden" name="publish" value="1">
-            <button class="button button--primary button--block" type="submit">🚀 {% translate "Make website live" %}</button>
-          {% endif %}
-        </form>
-      {% endif %}
-    </section>
-
-    {% if site_languages %}
-      <section class="card" aria-labelledby="lang-h">
-        <h2 id="lang-h">🗣️ {% translate "Languages" %}</h2>
-        <p>{{ site_languages|join:", " }}</p>
-        {% if language_form %}
-          <form method="post" action="{% turl 'tenant:languages' %}" class="inline-form">{% csrf_token %}
-            <div class="field">{{ language_form.language.label_tag }} {{ language_form.language }}</div>
-            <button class="button" type="submit">➕ {% translate "Add" %}</button>
+  <section class="panel overview-hero">
+    <div class="overview-hero__img">{% if cover %}{% image cover fill-440x340-c60 alt="" %}{% endif %}</div>
+    <div class="overview-hero__body">
+      <h2>{% translate "Your website" %}</h2>
+      <p class="u-muted">
+        {% if tenant.is_public %}<span class="chip chip--ok"><span class="dot"></span>{% translate "Live" %}</span>
+        {% else %}<span class="chip chip--warn">{{ tenant.get_publication_status_display }}</span>{% endif %}
+        <span class="chip">{{ tenant.get_status_display }}</span>
+        {% if home %}<span class="chip">{{ home.get_site_template_display|truncatewords:1|cut:'…' }} · {{ home.get_palette_display }}</span>{% endif %}
+      </p>
+      <div class="overview-hero__actions">
+        <a class="btn" href="{% turl 'tenant:home' %}" target="_blank" rel="noopener"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "View website" %}</a>
+        {% if cms_edit_url and "content.edit" in caps %}<a class="btn" href="{{ cms_edit_url }}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "Edit pages" %}</a>{% endif %}
+        {% if "tenant.publish" in caps and tenant.status == "VERIFIED" %}
+          <form method="post" action="{% turl 'tenant:publication' %}">{% csrf_token %}
+            {% if tenant.publication_status == "PUBLISHED" %}<input type="hidden" name="publish" value="0"><button class="btn btn--ghost" type="submit">{% translate "Hide website" %}</button>
+            {% else %}<input type="hidden" name="publish" value="1"><button class="btn btn--primary" type="submit">{% translate "Make website live" %}</button>{% endif %}
           </form>
         {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid--kpi u-mt">
+    {% if photo_count is not None %}<a class="panel kpi" href="{% turl 'tenant:media' %}"><small>{% translate "Photos" %}</small><b>{{ photo_count }}</b><span>{% translate "in the gallery" %}</span></a>
+    <a class="panel kpi" href="{% turl 'tenant:media' %}"><small>{% translate "Videos" %}</small><b>{{ video_count }}</b><span>{% translate "from YouTube" %}</span></a>{% endif %}
+    {% if usage %}<div class="panel kpi"><small>{% translate "Server storage" %}</small><b>{{ usage.used|filesizeformat }}</b><span>{% blocktranslate with limit=usage.limit|filesizeformat plan=usage.plan.name %}of {{ limit }} · {{ plan }}{% endblocktranslate %}</span><progress class="meter" max="100" value="{{ usage.percent }}" aria-label="{% translate 'Server storage used' %}">{{ usage.percent }}%</progress></div>{% endif %}
+    {% if site_languages %}<div class="panel kpi"><small>{% translate "Languages" %}</small><b>{{ site_languages|length }}</b><span>{{ site_languages|join:", " }}</span></div>{% endif %}
+  </div>
+
+  <div class="grid--2">
+    {% if tenant.status != "VERIFIED" and "tenant.manage_profile" in caps %}
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Get verified" %}</h2></div>
+        <div class="panel__body">
+          {% if tenant.status_reason and tenant.status == "DRAFT" %}<div class="alert alert--notice">{% translate "Message from the verification team:" %} {{ tenant.status_reason }}</div>{% endif %}
+          <ol class="steps">
+            <li class="{% if profile_done %}done{% endif %}"><a href="{% turl 'tenant:profile' %}">{% translate "Mutt details and contact person" %}</a></li>
+            <li class="{% if documents_count %}done{% endif %}"><a href="{% turl 'tenant:documents' %}">{% translate "Upload documents" %}</a>&nbsp;<span class="u-muted">({{ documents_count }})</span></li>
+            <li class="{% if tenant.status != 'DRAFT' %}done{% endif %}">
+              {% if tenant.status == "DRAFT" %}<form method="post" action="{% turl 'tenant:submit' %}">{% csrf_token %}<button class="btn btn--sm btn--primary" type="submit" {% if not profile_done %}disabled{% endif %}>{% translate "Send for verification" %}</button></form>
+              {% else %}{% translate "Sent for verification" %}{% endif %}
+            </li>
+            <li>{% translate "Make the website live (after verification)" %}</li>
+          </ol>
+        </div>
+      </section>
+    {% endif %}
+
+    {% if language_form %}
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Website languages" %}</h2></div>
+        <form class="panel__body form" method="post" action="{% turl 'tenant:languages' %}">{% csrf_token %}
+          <p class="u-muted">{{ site_languages|join:", " }}</p>
+          <div class="field">{{ language_form.language.label_tag }} {{ language_form.language }}</div>
+          <button class="btn" type="submit"><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "Add language" %}</button>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if memberships is not None %}
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "People with access" %}</h2></div>
+        <div class="panel__body"><ul class="list-plain">{% for m in memberships %}<li><span>{{ m.user }}</span><span class="chip">{{ m.get_role_display }}</span></li>{% endfor %}</ul></div>
+      </section>
+    {% endif %}
+
+    {% if audit_events is not None %}
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Recent activity" %}</h2></div>
+        <div class="panel__body"><ul class="list-plain">{% for e in audit_events %}<li><span>{{ e.action }}</span><time class="u-muted" datetime="{{ e.timestamp|date:'c' }}">{{ e.timestamp|date:"j M, H:i" }}</time></li>{% empty %}<li class="u-muted">{% translate "Nothing yet." %}</li>{% endfor %}</ul></div>
       </section>
     {% endif %}
   </div>
-
-  {% include "documents/_usage.html" %}
-
-  {% if memberships is not None %}
-    <h2>👥 {% translate "People with access" %}</h2>
-    <ul class="list">
-      {% for m in memberships %}
-        <li>{{ m.user }} – <span class="badge">{{ m.get_role_display }}</span></li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-
-  {% if audit_events is not None %}
-    <h2>📜 {% translate "Recent activity" %}</h2>
-    <ul class="list">
-      {% for e in audit_events %}
-        <li><time datetime="{{ e.timestamp|date:'c' }}">{{ e.timestamp|date:"j M Y, H:i" }}</time> – {{ e.action }}</li>
-      {% empty %}
-        <li class="muted">{% translate "Nothing yet." %}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
 {% endblock %}

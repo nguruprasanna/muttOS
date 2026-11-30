@@ -53,6 +53,17 @@
   team's brief) are sent to the AI. No member, devotee, evidence or financial data.
   The AI may not invent ritual, tax, 80G/FCRA or legal claims; facts it is unsure of are
   returned as "facts to confirm" for the team.
+- **Gallery uploads** (`apps/cms/media.py`):
+  - Every file is checked before any is saved: real signature, 25 MB, a pixel limit
+    (decompression bombs), the plan quota, and Pillow verification.
+  - A whole batch is refused if one file fails.
+  - Image ids from forms are always matched against the mutt's own gallery and
+    collection, so another mutt's photos can't be touched.
+- **YouTube:** only a validated 11-character id is stored. The public CSP allows
+  `img-src https://i.ytimg.com` and `frame-src https://www.youtube-nocookie.com`, and
+  nothing else external. No YouTube request is made until a visitor taps play
+  (thumbnails excepted).
+- AI-written text is HTML-escaped before it is stored as rich text.
 - Studio previews are frameable only by the same origin (`frame-ancestors 'self'`).
   Applying a design requires the platform `USE_STUDIO` capability and is audited
   (`studio.applied`).

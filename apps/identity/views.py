@@ -3,6 +3,7 @@ import uuid
 from django.contrib.auth import login, logout
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -22,17 +23,22 @@ SESSION_NEXT = "muttos_login_next"
 
 
 def landing_url(request: HttpRequest, user: User) -> str:
-    """Platform staff start in the studio; everyone else on the network home page."""
-    from apps.identity.permissions import platform_capabilities
+    """One sign-in for everyone; each person lands where their work is:
+    platform staff in the studio, a mutt admin on their mutt's dashboard."""
+    from django.urls import reverse
 
-    if platform_capabilities(user):
-        from django.urls import reverse
+    from apps.identity.permissions import platform_capabilities, user_tenants
+    from apps.identity.roles import PlatformCapability
+    from apps.tenants.routing import tenant_reverse
 
-        return (
-            reverse("studio:dashboard")
-            if any(c.value in ("platform.view_tenants",) for c in platform_capabilities(user))
-            else platform_url(request, "home")
-        )
+    caps = platform_capabilities(user)
+    if PlatformCapability.VIEW_TENANTS in caps:
+        return reverse("studio:dashboard")
+    if PlatformCapability.FIELD_ONBOARD in caps:
+        return reverse("onboarding:field_home")
+    tenants = user_tenants(user)
+    if len(tenants) == 1:
+        return tenant_reverse("tenant:manage", tenants[0])
     return platform_url(request, "home")
 
 
@@ -56,7 +62,12 @@ def login_start(request: HttpRequest) -> HttpResponse:
         else:
             request.session[SESSION_CHALLENGE] = str(issued.challenge_id)
             request.session[SESSION_IDENTIFIER] = [identifier.channel, identifier.value]
-            request.session[SESSION_NEXT] = _safe_next(request, request.GET.get("next"))
+            # Only remember an explicitly requested page; otherwise land by role.
+            requested = request.GET.get("next") or request.POST.get("next")
+            if requested and _safe_next(request, requested) == requested:
+                request.session[SESSION_NEXT] = requested
+            else:
+                request.session.pop(SESSION_NEXT, None)
             return redirect("identity:verify")
     from .social import enabled as social_enabled
 
@@ -113,6 +124,8 @@ def login_verify(request: HttpRequest) -> HttpResponse:
 @require_POST
 def logout_view(request: HttpRequest) -> HttpResponse:
     logout(request)
+    if request.POST.get("switch"):  # "sign in with another account"
+        return HttpResponseRedirect(reverse("identity:login"))
     return HttpResponseRedirect(platform_url(request, "home"))
 
 

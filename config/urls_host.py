@@ -17,5 +17,10 @@ urlpatterns = [
     re_path(r"^((?:[\w\-]+/)*)$", no_global_serve, name="wagtail_serve"),
 ]
 
+if settings.DEBUG:  # production serves media from the bucket/CDN or the web server
+    from django.conf.urls.static import static
+
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
 handler403 = "apps.core.errors.permission_denied"
 handler404 = "apps.core.errors.not_found"

@@ -167,6 +167,8 @@ class Command(BaseCommand):
                 )
                 self.stdout.write(self.style.SUCCESS("  created: sample-mysuru (field, DRAFT)"))
 
+            _saligramam(admin, self.stdout)
+
         self.stdout.write(
             "Sign in at /accounts/login/ with e.g. owner@sample-bengaluru.example.test; "
             "the code arrives in Mailpit (http://localhost:8025)."
@@ -341,3 +343,155 @@ def _sample_story(home: Any) -> None:
     ]
     home.body = []
     home.save_revision(log_action=False).publish(log_action=False)
+
+
+# --- Showcase: Sri Raghavendra Swamy Mutt, Saligramam (Chennai) --------------------------
+# Built by the platform team from PUBLIC listings only (address and history). Timings,
+# phone and real photos are NOT published anywhere we could confirm, so the site says
+# they are being confirmed, and the photos are clearly labelled illustrations until the
+# mutt adds its own. Sign-in addresses use the reserved example.test domain.
+
+SALIGRAMAM = {
+    "slug": "saligramammutt",
+    "name": "Sri Raghavendra Swamy Mutt, Saligramam",
+    "locality": "Saligramam",
+    "state": "Tamil Nadu",
+    "tradition": "Madhva",
+    "language": "en",
+}
+
+
+def _saligramam(admin: User, stdout: Any) -> None:
+    from django.core.files.base import ContentFile
+
+    from apps.cms.models import GalleryImage, GalleryPage, TenantImage, TenantSite
+
+    from ._sample_images import sample_photo
+
+    spec = SALIGRAMAM
+    tenant = Tenant.objects.filter(primary_slug=spec["slug"]).first()
+    if tenant is not None:
+        stdout.write(f"  exists: {spec['slug']}")
+        return
+    owner = _user(f"owner@{spec['slug']}.{DOMAIN}", "Mutt Admin – Saligramam (sample)")
+    tenant = onboarding_services.register_self(
+        user=owner,
+        data={
+            "name": spec["name"],
+            "slug": spec["slug"],
+            "locality": spec["locality"],
+            "state": spec["state"],
+            "tradition": spec["tradition"],
+            "default_language": spec["language"],
+            "representative_name": "Mutt office (to be confirmed)",
+            "representative_role": "Mutt office",
+            "contact_phone": "+919800000003",
+            "contact_email": f"office@{spec['slug']}.{DOMAIN}",
+        },
+    )
+    editor = _user(f"editor@{spec['slug']}.{DOMAIN}", "Website Editor – Saligramam (sample)")
+    membership_services.grant_role(
+        actor=owner, tenant=tenant, user=editor, role=Role.CONTENT_EDITOR
+    )
+    tenant_services.submit_for_verification(tenant, actor=owner)
+    tenant_services.start_review(tenant, actor=admin)
+    tenant_services.verify(tenant, actor=admin)
+    tenant_services.set_publication(tenant, actor=owner, published=True)
+
+    site = TenantSite.objects.get(tenant=tenant)
+    home = site.home_page.specific
+    titles = ["Brindavanam at dusk", "Evening deepa", "Festival flowers", "Temple tank"]
+    images = []
+    for i, title in enumerate(titles):
+        image = TenantImage.objects.create(
+            title=f"{title} (illustration)",
+            collection=site.collection,
+            file=ContentFile(sample_photo(i, title), name=f"saligramam-{i}.jpg"),
+        )
+        image._set_image_file_metadata()
+        image.save()
+        images.append(image)
+
+    home.hero_image = images[0]
+    home.save_revision(log_action=False).publish(log_action=False)
+    saligramam_story(home)
+
+    gallery = GalleryPage.objects.child_of(home).first()
+    if gallery is not None:
+        gallery = gallery.specific
+        gallery.intro = (
+            "<p>Illustrations for now – the mutt's own photos and videos will appear here.</p>"
+        )
+        gallery.gallery_images = [
+            GalleryImage(image=img, caption=img.title, sort_order=i) for i, img in enumerate(images)
+        ]
+        gallery.save_revision(log_action=False).publish(log_action=False)
+    stdout.write("  created: saligramammutt (showcase, published)")
+
+
+def saligramam_story(home: Any) -> None:
+    """Website words for Saligramam, from the mutt's current public website
+    (saligramammutt.srirayaru.com) and public listings. Timings and phone numbers are
+    not published there, so they are left for the mutt office to confirm."""
+    from apps.cms.models import AboutPage
+
+    home.site_template, home.palette = "PARAMPARA", "KUMKUM"
+    home.hero_headline = "Sri Raghavendra Swamy Mutt, Saligramam"
+    home.hero_subheadline = (
+        "The Mruthika Brindavanam of Sri Guru Raghavendra Swamy in Devaraja Nagar, Chennai, "
+        "a place of prayer for devotees since 1975."
+    )
+    home.tagline = "Om Sri Raghavendraya Namaha"
+    home.welcome_title = "Welcome to Rayara Mutt, Saligramam"
+    home.welcome_text = (
+        "Devotees of Sri Guru Raghavendra Swamy come here for darshan of the Brindavanam, "
+        "for the daily sevas and for annadhana. Everyone is welcome."
+    )
+    about = [
+        "The Mruthika Brindavanam at Saligramam was installed on 15 July 1975 by Sri Sri "
+        "Vishwesha Theertha Sripadangalavaru, Peetadhipathi of Sri Pejawar Mutt, Udupi. The "
+        "place was identified by Smt. Savithri Ammal, wife of Sri B. S. Srinivas Rao.",
+        "In 1992 a Brindavanam of Sri Raghuttama Theertha was also installed here by Sri Sri "
+        "Satyapramoda Theertha Sripadangalavaru of Sri Uttaradi Mutt.",
+        "Daily sevas and annadhana are held at the mutt, and devotees support the care of "
+        "cows through go-dhana.",
+    ]
+    home.about_summary = "\n\n".join(about)
+    home.announcement = (
+        "<p>Darshan timings and contact numbers will appear here once the mutt office "
+        "confirms them.</p>"
+    )
+    card = lambda icon, title, text: (  # noqa: E731
+        "card",
+        {"icon": icon, "title": title, "text": text, "link": None},
+    )
+    home.highlights = [
+        card(
+            "🛕",
+            "Two Brindavanams",
+            "The Mruthika Brindavanam of Sri Raghavendra Swamy (1975) and the Brindavanam "
+            "of Sri Raghuttama Theertha (1992).",
+        ),
+        card("🪔", "Daily sevas", "Pooja and sevas are offered at the mutt every day."),
+        card("🍛", "Annadhana", "Prasada is shared with devotees as annadhana."),
+        card("🐄", "Go samrakshana", "Devotees support the care of cows through go-dhana."),
+    ]
+    home.address = "No. 22, Sriramar Street, Devaraja Nagar\nSaligramam, Chennai 600093"
+    home.map_url = (
+        "https://www.google.com/maps/search/?api=1&query="
+        "Sri+Raghavendra+Swamy+Mutt+Sriramar+Street+Saligramam+Chennai"
+    )
+    home.cta_title = "Visit the Brindavanam"
+    home.cta_text = "Find us on Sriramar Street, Devaraja Nagar, Saligramam."
+    home.cta_label = "About the mutt"
+    home.cta_page = AboutPage.objects.child_of(home).first()
+    home.section_order = ["highlights", "about", "gallery", "events", "news", "visit", "cta"]
+    home.body = [
+        ("quote", "Right knowledge is greater than any miracle. – Sri Raghavendra Swamy"),
+    ]
+    home.save_revision(log_action=False).publish(log_action=False)
+
+    page = AboutPage.objects.child_of(home).first()
+    if page is not None:
+        page.body = [("paragraph", "".join(f"<p>{p}</p>" for p in about))]
+        page.save_revision(log_action=False).publish(log_action=False)

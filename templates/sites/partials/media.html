@@ -1,0 +1,14 @@
+{% load i18n %}{# Photo thumbnails and YouTube videos. Links work without JavaScript; with it, they open in the viewer. #}
+{% if videos %}<ul class="s-media s-media--videos" data-gallery>{% for v in videos %}
+  <li><a class="s-media__item s-media__item--video" href="{{ v.watch }}" data-youtube="{{ v.id }}" data-caption="{{ v.title }}" rel="noopener">
+    <img src="{{ v.thumb }}" alt="{{ v.title|default:_('Video') }}" loading="lazy" width="480" height="360" referrerpolicy="no-referrer">
+    <span class="s-play" aria-hidden="true"></span>
+    {% if v.title %}<span class="s-media__label">{{ v.title }}</span>{% endif %}
+    <span class="visually-hidden">{% translate "Play video" %}</span>
+  </a></li>{% endfor %}
+</ul>{% endif %}
+{% if photos %}<ul class="s-media" data-gallery>{% for p in photos %}
+  <li><a class="s-media__item" href="{{ p.full }}" data-full="{{ p.full }}" data-caption="{{ p.caption }}">
+    <img src="{{ p.thumb }}" alt="{{ p.alt }}" loading="lazy" width="480" height="360">
+  </a></li>{% endfor %}
+</ul>{% endif %}

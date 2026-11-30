@@ -3,7 +3,7 @@
     {% translate "Festivals & events" as t %}{% translate "Coming up" as e %}{% include "sites/sections/_head.html" with title=t eyebrow=e %}
     <div class="s-events">{% for ev in site.events %}
       <a class="s-event" href="{{ ev.url }}"><span class="s-event__date"><b>{{ ev.start|date:"j" }}</b><small>{{ ev.start|date:"M" }}</small></span>
-        <span><h3>{{ ev.title }}</h3><p>{{ ev.start|date:"l, g:i A" }}{% if ev.location %} · {{ ev.location }}{% endif %}</p></span></a>
+        <span><h3>{{ ev.title }}</h3><p>{{ ev.start|date:"l" }}{% if ev.start|date:"Hi" != "0000" %}, {{ ev.start|date:"g:i A" }}{% endif %}{% if ev.location %} · {{ ev.location }}{% endif %}</p></span></a>
     {% empty %}<p class="s-empty">{% translate "Festival dates will appear here." %}</p>{% endfor %}</div>
   </div>
 </section>

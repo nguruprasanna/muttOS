@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "console/mutt_base.html" %}
 {% load i18n tenant_urls %}
 {% block title %}{% translate "Files" %} · {{ tenant.name }}{% endblock %}
 {% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}

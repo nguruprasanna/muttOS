@@ -23,6 +23,7 @@ from .models import (
     EventPage,
     GalleryImage,
     GalleryPage,
+    GalleryVideo,
     Palette,
     SiteTemplate,
     TenantHomePage,
@@ -38,6 +39,36 @@ def _rendition(image: Any, spec: str) -> str | None:
         return str(image.get_rendition(spec).url)
     except Exception:  # missing file on disk etc. – degrade to no photo, never 500
         return None
+
+
+def gallery_photos(items: Any) -> list[dict[str, Any]]:
+    """Small square-ish thumbnails for the grid; a large version opens in the viewer."""
+    photos = []
+    for g in items:
+        thumb = _rendition(g.image, "fill-480x360-c80")
+        if thumb:
+            photos.append(
+                {
+                    "url": thumb,
+                    "thumb": thumb,
+                    "full": _rendition(g.image, "max-1600x1200") or thumb,
+                    "alt": g.caption or g.image.title,
+                    "caption": g.caption,
+                }
+            )
+    return photos
+
+
+def gallery_videos(items: Any) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": v.youtube_id,
+            "title": v.title,
+            "thumb": f"https://i.ytimg.com/vi/{v.youtube_id}/hqdefault.jpg",
+            "watch": f"https://www.youtube.com/watch?v={v.youtube_id}",
+        }
+        for v in items
+    ]
 
 
 def _sections(order: list[str] | None) -> list[str]:
@@ -100,15 +131,15 @@ def _live_collections(home: TenantHomePage, request: Any, current: Any = None) -
         .select_related("feed_image")
         .order_by("-date", "-first_published_at")[:3]
     ]
-    gallery = [
-        {"url": _rendition(g.image, "fill-800x600"), "alt": g.caption or g.image.title}
-        for g in GalleryImage.objects.filter(
-            page__in=GalleryPage.objects.live().descendant_of(home)
-        )
+    gallery_pages = GalleryPage.objects.live().descendant_of(home)
+    gallery = gallery_photos(
+        GalleryImage.objects.filter(page__in=gallery_pages)
         .select_related("image")
-        .order_by("-id")[:8]
-    ]
-    gallery = [g for g in gallery if g["url"]]
+        .order_by("sort_order", "-id")[:8]
+    )
+    videos = gallery_videos(
+        GalleryVideo.objects.filter(page__in=gallery_pages).order_by("sort_order", "-id")[:3]
+    )
 
     def first_url(model: Any) -> str | None:
         page = model.objects.live().child_of(home).first()
@@ -128,10 +159,13 @@ def _live_collections(home: TenantHomePage, request: Any, current: Any = None) -
         "events": events,
         "news": news,
         "gallery": gallery,
+        "videos": videos,
         "events_url": first_url(EventIndexPage),
         "news_url": first_url(BlogIndexPage),
         "gallery_url": first_url(GalleryPage),
         "home_url": home.get_url(request),
+        "login_url": (home.get_url(request) or "/").rstrip("/") + "/login/",
+        "manage_url": (home.get_url(request) or "/").rstrip("/") + "/manage/",
         "languages": languages if len(languages) > 1 else [],
     }
 

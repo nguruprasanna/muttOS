@@ -49,6 +49,9 @@ an ADR.
 | R4 | **Wagtail access for the platform team**: should team members edit mutt pages directly, or only through the studio? | Studio only; superusers can fine-tune |
 | R5 | **Who approves AI-written copy** before publishing (team member, mutt owner, or both)? | The team applies and publishes; public visibility still requires verification |
 
+| R6 | **Saligramam showcase facts**: the address and the 1975 installation (by the Pejawar Mutt seer) come from public listings, not the mutt. Timings and phone could not be confirmed. Who confirms with the mutt office before anything goes public? | The site says details are being confirmed. Photos are labelled illustrations |
+| R7 | **YouTube thumbnails** load from `i.ytimg.com`, which shows visitors' IP addresses to Google. Acceptable, or should thumbnails be copied to our own storage? | Thumbnails from YouTube; the player loads only on tap (privacy-enhanced mode) |
+
 ## Never decided in code (needs a CA or lawyer)
 
 - 80G eligibility of any donation type (Form 10BD/10BE obligations)

@@ -16,10 +16,24 @@
   {% elif site.preview %}
     <div class="s-preview-bar" role="status">👁️ {% translate "Preview – this website is not public yet." %}</div>
   {% endif %}
+  {% if user.is_authenticated and not site.preview and not site.studio_preview and can_media %}
+    <div class="s-adminbar" role="region" aria-label="{% translate 'Website admin' %}"><div class="wrap s-adminbar__inner">
+      <span>{% blocktranslate with who=user.get_short_name|default:user.email %}Signed in as {{ who }}{% endblocktranslate %}</span>
+      <a href="{{ site.manage_url }}">{% translate "Manage website" %}</a>
+      <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}<button type="submit">{% translate "Sign out" %}</button></form>
+    </div></div>
+  {% endif %}
   {% include "sites/partials/header.html" %}
 {% if messages %}<div class="s-messages wrap" role="status">{% for message in messages %}<p class="s-message {% if message.tags == 'error' %}s-message--error{% endif %}">{{ message }}</p>{% endfor %}</div>{% endif %}
   <main id="main">{% block main %}{% endblock %}</main>
   {% include "sites/partials/footer.html" %}
+  <dialog class="lightbox" id="lightbox" aria-label="{% translate 'Photo viewer' %}">
+    <div class="lightbox__stage"><div class="lightbox__media" data-media></div><p class="lightbox__caption" data-caption></p></div>
+    <button type="button" class="lightbox__btn lightbox__close" data-close aria-label="{% translate 'Close' %}">&times;</button>
+    <button type="button" class="lightbox__btn lightbox__prev" data-prev aria-label="{% translate 'Previous' %}">&#8249;</button>
+    <button type="button" class="lightbox__btn lightbox__next" data-next aria-label="{% translate 'Next' %}">&#8250;</button>
+    <p class="lightbox__count" data-count aria-live="polite"></p>
+  </dialog>
   <script src="{% static 'js/site.js' %}" defer></script>
 </body>
 </html>

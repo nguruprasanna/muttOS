@@ -46,3 +46,24 @@ axe                    0 serious/critical violations on all templates and palett
   Wagtail access to mutts yet (decision R4).
 - The mutt-owner dashboard (`/{slug}/manage/`) still uses the older styling.
 - Live Google and Microsoft sign-in need OAuth client credentials (decision R2).
+
+## Release 1.1: test-drive fixes (2026-12-01)
+
+| Area | Delivered |
+|---|---|
+| Sign-in | One sign-in for everyone, routed by role: team → studio, mutt admin → their dashboard. A helpful "not allowed" page shows who is signed in and offers to switch accounts. `grant_platform_role` command for the first admin |
+| Mutt admin console | `/{slug}/manage/` redesigned in the console style, with a sidebar. New **Photos & videos** screen: multi-photo upload, captions, cover photo, remove, YouTube links. Files, Drive and profile pages moved into the console |
+| Public gallery | Thumbnail grid (480×360). A full-screen viewer shows the large image (1600 px), with keyboard, swipe and captions. YouTube is click-to-play via youtube-nocookie |
+| Showcase | `saligramammutt`: Sri Raghavendra Swamy Mutt, Saligramam (Chennai), Parampara template, from public facts only (decision R6) |
+| AI keys | Separate team and mutt API keys (`STUDIO_AI_TEAM_API_KEY` / `STUDIO_AI_MUTT_API_KEY`) |
+| Fixes | AI text HTML-escaped before it becomes rich text. Host-mode media served in development. Console contrast (sidebar labels, "Live" chip) |
+
+## Release 1.2: owner test-drive fixes (2026-12-01)
+
+| Reported | Cause / fix |
+|---|---|
+| Owner could not add photos and news | Email-code sign-in always landed on the network home page (`_safe_next` turned "no next" into `/`), so owners never reached their dashboard. Now everyone lands by role. New **News & events** screen; `/{slug}/login/`; admin bar on the public site |
+| No sign-out for owner | Labelled **Sign out** button in the console. Sign out in the public-site admin bar |
+| Editor and owner had the same pages | Both had landed on the same public page. The console now shows the role and what it allows. Editors see only News & events, Photos & videos and the advanced editor, and their work is saved as drafts with **Publish** for the owner |
+| Saligramam's current site | Facts added from saligramammutt.srirayaru.com: Raghuttama Theertha Brindavanam (1992), Smt. Savithri Ammal, go-dhana, the mutt's tagline. Six of its seven photos are watermarked stock images of Buddhist scenes from the WordPress theme, so they were not used. The Raghavendra Swamy painting is imported locally only and is now the cover (decision R6) |
+| White theme | **Pure white** palette for all four templates. **Design & colours** page with live previews |

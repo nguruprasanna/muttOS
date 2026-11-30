@@ -1,0 +1,52 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static wagtailimages_tags wagtailcore_tags tenant_urls %}
+{% block title %}{% translate "News & events" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+  <div class="topbar">
+    <div><h1>{% translate "News & events" %}</h1><p>{% translate "Share news with devotees and list festivals and events. They appear on the website straight away." %}{% if not can_publish %} {% translate "As a website editor, what you write is saved as a draft for the owner to publish." %}{% endif %}</p></div>
+    <a class="btn" href="{% turl 'tenant:home' %}" target="_blank" rel="noopener"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "View website" %}</a>
+  </div>
+
+  <div class="media-layout">
+    <div class="media-side">
+      <details class="panel compose" {% if open != "event" %}open{% endif %}>
+        <summary class="panel__head"><h2>{% translate "Write news" %}</h2><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg></summary>
+        <form class="panel__body form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="news">
+          {% for e in news_form.non_field_errors %}<div class="alert alert--error">{{ e }}</div>{% endfor %}
+          {% include "console/_field.html" with f=news_form.title %}
+          {% include "console/_field.html" with f=news_form.on %}
+          {% include "console/_field.html" with f=news_form.summary %}
+          {% include "console/_field.html" with f=news_form.text %}
+          {% include "console/_field.html" with f=news_form.photo accept="image/jpeg,image/png,image/webp" %}
+          <button class="btn btn--primary" type="submit">{% if can_publish %}{% translate "Publish news" %}{% else %}{% translate "Save draft" %}{% endif %}</button>
+        </form>
+      </details>
+      <details class="panel compose" {% if open == "event" %}open{% endif %}>
+        <summary class="panel__head"><h2>{% translate "Add a festival or event" %}</h2><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg></summary>
+        <form class="panel__body form" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="event">
+          {% for e in event_form.non_field_errors %}<div class="alert alert--error">{{ e }}</div>{% endfor %}
+          {% include "console/_field.html" with f=event_form.title %}
+          {% include "console/_field.html" with f=event_form.day %}
+          <div class="form form--2">{% include "console/_field.html" with f=event_form.starts_at %}{% include "console/_field.html" with f=event_form.ends_at %}</div>
+          {% include "console/_field.html" with f=event_form.location %}
+          {% include "console/_field.html" with f=event_form.summary %}
+          {% include "console/_field.html" with f=event_form.text %}
+          {% include "console/_field.html" with f=event_form.photo %}
+          <button class="btn btn--primary" type="submit">{% if can_publish %}{% translate "Add to website" %}{% else %}{% translate "Save draft" %}{% endif %}</button>
+        </form>
+      </details>
+    </div>
+
+    <div class="media-main">
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "Festivals & events" %} <span class="chip">{{ events|length }}</span></h2></div>
+        <div class="panel__body">{% if events %}<ul class="posts">{% for p in events %}{% include "console/_post_row.html" with when=p.start img=p.image %}{% endfor %}</ul>{% else %}<p class="empty">{% translate "No events yet." %}</p>{% endif %}</div>
+      </section>
+      <section class="panel">
+        <div class="panel__head"><h2>{% translate "News" %} <span class="chip">{{ news|length }}</span></h2></div>
+        <div class="panel__body">{% if news %}<ul class="posts">{% for p in news %}{% include "console/_post_row.html" with when=p.date img=p.feed_image %}{% endfor %}</ul>{% else %}<p class="empty">{% translate "No news yet. Write the first one on the left." %}</p>{% endif %}</div>
+      </section>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/mutt.js' %}" defer></script>{% endblock %}

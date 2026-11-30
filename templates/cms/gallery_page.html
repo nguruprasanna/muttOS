@@ -1,6 +1,6 @@
 {% extends "sites/page.html" %}
-{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% load i18n wagtailcore_tags %}
 {% block subhead %}{% if page.intro %}<div class="s-lead s-lead--center">{{ page.intro|richtext }}</div>{% endif %}{% endblock %}
 {% block page_content %}
-  <div class="s-gallery">{% for item in page.gallery_images.all %}{% image item.image fill-800x600 alt=item.caption loading="lazy" %}{% empty %}<p class="s-empty">{% translate "Photos will appear here." %}</p>{% endfor %}</div>
+  {% if photos or videos %}{% include "sites/partials/media.html" %}{% else %}<p class="s-empty">{% translate "Photos will appear here." %}</p>{% endif %}
 {% endblock %}

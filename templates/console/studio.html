@@ -12,6 +12,7 @@
       </div></div>
     <div class="row">
       <a class="btn" href="{% tenant_url t %}" target="_blank" rel="noopener"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "View website" %}</a>
+      <a class="btn" href="{% tenant_url t 'tenant:media' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#image"/></svg>{% translate "Photos & videos" %}</a>
       {% if home and user.is_superuser %}<a class="btn" href="/cms/pages/{{ home.pk }}/edit/"><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "Fine-tune in editor" %}</a>{% endif %}
       {% if can_verify %}<a class="btn" href="{% url 'onboarding:review_detail' t.pk %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#shield"/></svg>{% translate "Verification & plan" %}</a>{% endif %}
     </div>

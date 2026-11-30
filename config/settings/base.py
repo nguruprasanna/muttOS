@@ -188,13 +188,17 @@ CONTENT_SECURITY_POLICY_ADMIN = (
 )
 # Public media may live on a bucket/CDN origin in production (PUBLIC_MEDIA_ORIGIN).
 PUBLIC_MEDIA_ORIGIN = env("PUBLIC_MEDIA_ORIGIN", "")
+# YouTube: thumbnails from i.ytimg.com; the player (privacy-enhanced mode) is framed only
+# after a visitor clicks play.
 CONTENT_SECURITY_POLICY = (
-    f"default-src 'self'; img-src 'self' data: {PUBLIC_MEDIA_ORIGIN}; "
+    f"default-src 'self'; img-src 'self' data: https://i.ytimg.com {PUBLIC_MEDIA_ORIGIN}; "
     f"media-src 'self' {PUBLIC_MEDIA_ORIGIN}; style-src 'self'; script-src 'self'; "
-    "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
-    "form-action 'self'; object-src 'none'"
+    "font-src 'self'; connect-src 'self'; "
+    "frame-src 'self' https://www.youtube-nocookie.com; "
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 )
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+GALLERY_MAX_VIDEOS = 24
 
 # --- I18N ---------------------------------------------------------------------
 LANGUAGE_CODE = "en"
@@ -238,6 +242,11 @@ FIELD_ENCRYPTION_KEYS = env("FIELD_ENCRYPTION_KEYS", "")
 STUDIO_AI_ENGINE = env("STUDIO_AI_ENGINE", "starter")
 STUDIO_AI_MODEL = env("STUDIO_AI_MODEL", "claude-opus-5-5")
 STUDIO_AI_EFFORT = env("STUDIO_AI_EFFORT", "medium")
+# API keys from the Anthropic Console (console.anthropic.com). Use one workspace/key for
+# the platform team and another for mutts, each with its own spend limit.
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
+STUDIO_AI_TEAM_API_KEY = env("STUDIO_AI_TEAM_API_KEY", "")
+STUDIO_AI_MUTT_API_KEY = env("STUDIO_AI_MUTT_API_KEY", "")
 # Sign in with Google / Microsoft: "fake" (local simulation), "live" or "disabled".
 SOCIAL_LOGIN_MODE = env("SOCIAL_LOGIN_MODE", "fake")
 GOOGLE_LOGIN_CLIENT_ID = env(

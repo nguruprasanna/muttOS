@@ -223,6 +223,7 @@ def _result(**overrides):  # type: ignore[no-untyped-def]
 @pytest.fixture
 def fake_claude(monkeypatch, settings):  # type: ignore[no-untyped-def]
     settings.STUDIO_AI_ENGINE = "claude"
+    settings.ANTHROPIC_API_KEY = "test-shared-key"
     calls = {}
 
     class Messages:
@@ -237,6 +238,7 @@ def fake_claude(monkeypatch, settings):  # type: ignore[no-untyped-def]
 
     class Client:
         def __init__(self, **kwargs):  # type: ignore[no-untyped-def]
+            calls["_api_key"] = kwargs.get("api_key")
             self.beta = SimpleNamespace(messages=Messages())
 
     import anthropic
@@ -272,3 +274,53 @@ def test_claude_refusal_becomes_a_friendly_failure(fake_claude, team_member) -> 
     message.refresh_from_db()
     assert message.status == MessageStatus.FAILED and "declined" in message.error
     assert not message.options.exists()
+
+
+def test_team_and_mutt_generations_use_separate_api_keys(fake_claude, settings) -> None:  # type: ignore[no-untyped-def]
+    ai.generate(facts={}, current=None, history=[], instruction="go", audience="team")
+    assert fake_claude["_api_key"] == "test-shared-key"  # falls back to ANTHROPIC_API_KEY
+    settings.STUDIO_AI_TEAM_API_KEY = "team-key"
+    settings.STUDIO_AI_MUTT_API_KEY = "mutt-key"
+    ai.generate(facts={}, current=None, history=[], instruction="go", audience="team")
+    assert fake_claude["_api_key"] == "team-key"
+    ai.generate(facts={}, current=None, history=[], instruction="go", audience="mutt")
+    assert fake_claude["_api_key"] == "mutt-key"
+
+
+def test_missing_api_key_is_a_clear_failure(fake_claude, settings) -> None:  # type: ignore[no-untyped-def]
+    settings.ANTHROPIC_API_KEY = ""
+    with pytest.raises(ai.GenerationError, match="No Anthropic API key"):
+        ai.generate(facts={}, current=None, history=[], instruction="go", audience="mutt")
+
+
+def test_team_requests_are_billed_to_the_team_key(fake_claude, settings, team_member) -> None:  # type: ignore[no-untyped-def]
+    from apps.studio import services
+
+    settings.STUDIO_AI_TEAM_API_KEY = "team-key"
+    tenant, _ = make_cms_tenant("key-mutt", name="K", owner_email="o@k.example.test")
+    project = services.project_for(tenant, team_member)
+    message = services.ask(project=project, actor=team_member, instruction="go")
+    services.run_generation(message)
+    assert fake_claude["_api_key"] == "team-key"
+
+
+def test_ai_text_is_escaped_before_it_becomes_page_html(fake_claude, team_member) -> None:  # type: ignore[no-untyped-def]
+    from apps.studio import services
+
+    result = _result()
+    result.content.about_paragraphs = ['<script>alert("x")</script>Hello & welcome']
+    fake_claude["_response"] = SimpleNamespace(
+        stop_reason="end_turn",
+        parsed_output=result,
+        model="claude-opus-5-5",
+        usage=SimpleNamespace(input_tokens=1, output_tokens=1),
+    )
+    tenant, _ = make_cms_tenant("xss-mutt", name="X", owner_email="o@x.example.test")
+    project = services.project_for(tenant, team_member)
+    message = services.ask(project=project, actor=team_member, instruction="go")
+    services.run_generation(message)
+    option = SiteOption.objects.filter(message__project=project).first()
+    services.apply_option(option=option, actor=team_member, publish=True)
+    about = AboutPage.objects.child_of(TenantSite.objects.get(tenant=tenant).home_page).get()
+    html = str(about.body[0].value)
+    assert "<script>" not in html and "&lt;script&gt;" in html

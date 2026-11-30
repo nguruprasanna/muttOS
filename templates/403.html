@@ -1,8 +1,22 @@
-{% extends "base.html" %}
+{% extends "identity/_auth_base.html" %}
 {% load i18n platform_urls %}
 {% block title %}{% translate "Not allowed" %}{% endblock %}
-{% block content %}
-  <h1>🚫 {% translate "You do not have access to this page" %}</h1>
-  <p class="lead">{% translate "Ask the mutt owner or manager to give you access." %}</p>
-  <p><a class="button" href="{% purl 'home' %}">🏠 {% translate "Go to home page" %}</a></p>
+{% block box %}
+  <h2>{% translate "This page isn't open to you" %}</h2>
+  {% if user.is_authenticated %}
+    <p>{% blocktranslate with who=user.email|default:user %}You are signed in as <b>{{ who }}</b>, and this account doesn't have access here.{% endblocktranslate %}</p>
+    {% if my_mutts %}
+      <p>{% translate "You can manage:" %}</p>
+      <ul class="list-plain u-mb">{% for m in my_mutts %}<li><a href="{{ m.url }}">{{ m.name }}</a></li>{% endfor %}</ul>
+    {% else %}
+      <p class="u-muted">{% translate "Platform team members are invited by a platform administrator. Mutt admins get access from their mutt's owner. If you typed your email differently last time, sign in again with that address." %}</p>
+    {% endif %}
+    <form method="post" action="{% url 'identity:logout' %}" class="form">{% csrf_token %}<input type="hidden" name="switch" value="1">
+      <button type="submit" class="btn btn--primary">{% translate "Sign in with another account" %}</button>
+    </form>
+  {% else %}
+    <p>{% translate "Please sign in to continue." %}</p>
+    <a class="btn btn--primary" href="{% url 'identity:login' %}{% if request.get_full_path %}?next={{ request.get_full_path|urlencode }}{% endif %}">{% translate "Sign in" %}</a>
+  {% endif %}
+  <p class="fine"><a href="{% purl 'home' %}">{% translate "Go to the home page" %}</a></p>
 {% endblock %}

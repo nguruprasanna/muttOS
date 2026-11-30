@@ -58,7 +58,19 @@ def manage_dashboard(request: HttpRequest) -> HttpResponse:
 
         context["usage"] = usage(tenant)
     site = TenantSite.objects.filter(tenant=tenant).select_related("home_page").first()
+    context["nav"] = "overview"
     if site is not None:
+        from apps.cms.media import can_edit, gallery_for
+
+        home = site.home_page.specific
+        context["home"] = home
+        context["cover"] = getattr(home, "hero_image", None)
+        if can_edit(request.user, tenant):
+            gallery = gallery_for(tenant)
+            context["photo_count"], context["video_count"] = (
+                len(gallery.photos),
+                len(gallery.videos),
+            )
         context["cms_edit_url"] = f"/{settings.CMS_ADMIN_PATH}pages/{site.home_page.pk}/"
         names = dict(settings.LANGUAGES)
         context["site_languages"] = [names.get(code, code) for code in site.languages]
@@ -121,3 +133,18 @@ def set_publication(request: HttpRequest) -> HttpResponse:
             request, _("Website is now live.") if publish else _("Website is now hidden.")
         )
     return _back(request)
+
+
+def mutt_login(request: HttpRequest) -> HttpResponse:
+    """/{slug}/login/: the one sign-in page, coming back to this mutt's dashboard."""
+    from urllib.parse import urlencode
+
+    from django.http import HttpResponseRedirect
+    from django.urls import reverse
+
+    from apps.tenants.routing import request_tenant_reverse
+
+    manage = request_tenant_reverse(request, "tenant:manage")
+    if request.user.is_authenticated:
+        return HttpResponseRedirect(manage)
+    return HttpResponseRedirect(f"{reverse('identity:login')}?{urlencode({'next': manage})}")

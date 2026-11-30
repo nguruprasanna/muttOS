@@ -3,6 +3,7 @@
 
 from django.urls import path, re_path
 
+from apps.cms.media_views import design_page, design_preview, media_page, news_page
 from apps.cms.views import serve_tenant_page
 from apps.documents import views as document_views
 from apps.integrations import views as integration_views
@@ -14,6 +15,11 @@ app_name = "tenant"
 
 urlpatterns = [
     path("manage/", views.manage_dashboard, name="manage"),
+    path("login/", views.mutt_login, name="login"),
+    path("manage/media/", media_page, name="media"),
+    path("manage/news/", news_page, name="news"),
+    path("manage/design/", design_page, name="design"),
+    path("manage/design/preview/", design_preview, name="design_preview"),
     path("manage/submit/", views.submit_for_verification, name="submit"),
     path("manage/publication/", views.set_publication, name="publication"),
     path("manage/languages/", views.add_language, name="languages"),

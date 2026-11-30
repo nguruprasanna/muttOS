@@ -1,0 +1,13 @@
+{% load i18n static wagtailimages_tags wagtailcore_tags %}<li class="post">
+  <div class="post__img">{% if img %}{% image img fill-160x120-c80 alt="" %}{% else %}<svg class="icon"><use href="{% static 'img/icons.svg' %}#{% if p.start %}sparkles{% else %}edit{% endif %}"/></svg>{% endif %}</div>
+  <div class="post__body">
+    <b>{{ p.title }}</b>
+    <small>{% if p.start %}{{ when|date:"D j M Y" }}{% if when|date:"Hi" != "0000" %} · {{ when|date:"g:i A" }}{% endif %}{% if p.location %} · {{ p.location }}{% endif %}{% else %}{{ when|date:"j M Y" }}{% endif %}</small>
+    <span>{% if p.live and not p.has_unpublished_changes %}<span class="chip chip--ok">{% translate "Live" %}</span>{% elif p.live %}<span class="chip chip--warn">{% translate "Live · changes waiting" %}</span>{% else %}<span class="chip chip--warn">{% translate "Draft" %}</span>{% endif %}</span>
+  </div>
+  <div class="post__actions">
+    {% if p.live %}<a class="btn btn--sm btn--ghost" href="{% pageurl p %}" target="_blank" rel="noopener">{% translate "View" %}</a>{% endif %}
+    {% if can_publish and p.has_unpublished_changes %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="publish"><input type="hidden" name="page" value="{{ p.pk }}"><button class="btn btn--sm btn--primary" type="submit">{% translate "Publish" %}</button></form>{% endif %}
+    {% if can_publish or not p.live %}<form method="post" data-confirm="{% translate 'Remove this from the website?' %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="page" value="{{ p.pk }}"><button class="btn btn--sm btn--ghost" type="submit" title="{% translate 'Remove' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg><span class="visually-hidden">{% translate "Remove" %} {{ p.title }}</span></button></form>{% endif %}
+  </div>
+</li>

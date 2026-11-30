@@ -92,7 +92,7 @@ def test_publisher_adds_news_in_wagtail(live_server, browser, otp_login) -> None
     csp = _watch_csp(page)
     otp_login(page, owner.email)
     page.goto(f"{live_server.url}/e2e-cms/manage/")
-    page.get_by_role("link", name="Edit website").click()
+    page.get_by_role("link", name="Edit pages").first.click()
     expect(page.get_by_text("E2E CMS Mutt").first).to_be_visible()
 
     page.goto(f"{live_server.url}/cms/pages/add/cms/blogpage/{news.pk}/")
@@ -131,6 +131,9 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
     staff = [
         "/register/",
         "/a11y-site/manage/",
+        "/a11y-site/manage/media/",
+        "/a11y-site/manage/news/",
+        "/a11y-site/manage/design/",
         "/a11y-site/manage/profile/",
         "/a11y-site/manage/documents/",
     ]
@@ -224,3 +227,73 @@ def test_team_member_builds_a_site_with_the_ai_studio(live_server, browser, sett
     home = TenantSite.objects.get(tenant__name="E2E Studio Mutt").home_page.specific
     assert home.site_template == "UTSAVA" and len(home.timings) == 2
     assert csp == [], csp
+
+
+def _jpeg(color: tuple[int, int, int]) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (1600, 1000), color).save(buffer, "JPEG")
+    return buffer.getvalue()
+
+
+def test_mutt_admin_adds_photos_and_a_video_and_visitors_browse_them(
+    live_server, browser, settings
+) -> None:  # type: ignore[no-untyped-def]
+    """Google sign-in lands the mutt admin on their dashboard → add photos and a YouTube
+    link → the public gallery shows thumbnails that open in the viewer."""
+    settings.PLATFORM_PUBLIC_URL = live_server.url
+    make_cms_tenant("photo-mutt", name="Photo Mutt", owner_email="owner@photo.example.test")
+    page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    csp = _watch_csp(page)
+    page.goto(f"{live_server.url}/accounts/login/")
+    page.get_by_role("link", name="Continue with Google").click()
+    page.get_by_label("Google account email").fill("owner@photo.example.test")
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(re.compile(r"/photo-mutt/manage/$"))
+
+    page.get_by_role("link", name="Add photos & videos").click()
+    page.locator("#photos").set_input_files(
+        [
+            {"name": "aradhana.jpg", "mimeType": "image/jpeg", "buffer": _jpeg((170, 60, 20))},
+            {"name": "deepa.jpg", "mimeType": "image/jpeg", "buffer": _jpeg((30, 90, 120))},
+        ]
+    )
+    expect(page.get_by_text("2 photos selected")).to_be_visible()
+    page.get_by_label("Caption (optional)").fill("Aradhana 2026")
+    page.get_by_role("button", name="Add to website").click()
+    expect(page.get_by_text("2 photo(s) added to the website.")).to_be_visible()
+    page.get_by_label("YouTube link").fill("https://youtu.be/dQw4w9WgXcQ")
+    page.get_by_role("button", name="Add video").click()
+    expect(page.get_by_text("Video added to the website.")).to_be_visible()
+
+    visitor = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    public_csp = _watch_csp(visitor)
+    visitor.route("https://i.ytimg.com/**", lambda route: route.fulfill(status=204))
+    visitor.route("https://www.youtube-nocookie.com/**", lambda route: route.fulfill(body="ok"))
+    visitor.goto(f"{live_server.url}/photo-mutt/photos/")
+    thumbs = visitor.locator(".s-media:not(.s-media--videos) img")
+    expect(thumbs).to_have_count(2)
+    assert "fill-480x360" in (thumbs.first.get_attribute("src") or "")
+    thumbs.first.click()
+    viewer = visitor.locator("dialog.lightbox")
+    expect(viewer).to_be_visible()
+    expect(viewer.locator(".lightbox__media img")).to_have_attribute(
+        "src", re.compile(r"max-1600x1200")
+    )
+    expect(viewer.locator("[data-caption]")).to_have_text("Aradhana 2026")
+    visitor.keyboard.press("ArrowRight")
+    expect(viewer.locator("[data-count]")).to_have_text("3 / 3")
+    visitor.keyboard.press("Escape")
+    expect(viewer).to_be_hidden()
+    visitor.locator("[data-youtube]").click()
+    expect(viewer.locator("iframe")).to_have_attribute(
+        "src", re.compile(r"^https://www\.youtube-nocookie\.com/embed/dQw4w9WgXcQ")
+    )
+    visitor.get_by_role("button", name="Close").click()
+    expect(viewer.locator("iframe")).to_have_count(0)  # closing stops the video
+    visitor.context.close()  # no requests may still be in flight when the DB is flushed
+    page.context.close()
+    assert csp == [] and public_csp == [], (csp, public_csp)

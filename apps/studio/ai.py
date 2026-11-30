@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger("muttos.studio")
 
 TEMPLATES = ["DIVYA", "UTSAVA", "SHANTI", "PARAMPARA"]
-PALETTES = ["SAFFRON", "KUMKUM", "TULASI", "PEACOCK", "LOTUS"]
+PALETTES = ["SAFFRON", "KUMKUM", "TULASI", "PEACOCK", "LOTUS", "WHITE"]
 SECTIONS = ["highlights", "about", "timings", "events", "news", "gallery", "visit", "cta"]
 
 
@@ -69,7 +69,7 @@ class SiteContent(BaseModel):
 
 class DesignOption(BaseModel):
     template: Literal["DIVYA", "UTSAVA", "SHANTI", "PARAMPARA"]
-    palette: Literal["SAFFRON", "KUMKUM", "TULASI", "PEACOCK", "LOTUS"]
+    palette: Literal["SAFFRON", "KUMKUM", "TULASI", "PEACOCK", "LOTUS", "WHITE"]
     name: str = Field(description="Short evocative name for this option, 2-4 words")
     headline: str
     subheadline: str
@@ -96,7 +96,8 @@ How the website works
 UTSAVA (festive, bold, full-width photo, bright cards), SHANTI (calm, minimal, lots of \
 white space, fast on phones), PARAMPARA (heritage: dark stone header, carved capitals, \
 temple-arch photo frames).
-- Palettes: SAFFRON, KUMKUM (deep red), TULASI (green), PEACOCK (teal blue), LOTUS (pink).
+- Palettes: SAFFRON, KUMKUM (deep red), TULASI (green), PEACOCK (teal blue), LOTUS (pink),
+  WHITE (clean white pages with saffron accents; use it when the team asks for white or light).
 - Sections you can order after the hero: highlights, about, timings, events, news, \
 gallery, visit, cta. Events, news and photos come from the live site automatically.
 
@@ -162,10 +163,23 @@ def build_prompt(
 # --- Claude engine ------------------------------------------------------------------------
 
 
-def _claude(prompt: str) -> Generation:
+def api_key_for(audience: str) -> str:
+    """Separate Anthropic API keys (ideally separate Console workspaces with their own
+    spend limits) for the platform team's own site building and for mutts using the
+    studio themselves. Each falls back to ANTHROPIC_API_KEY."""
+    specific = (
+        settings.STUDIO_AI_TEAM_API_KEY if audience == "team" else settings.STUDIO_AI_MUTT_API_KEY
+    )
+    return str(specific or settings.ANTHROPIC_API_KEY or "")
+
+
+def _claude(prompt: str, *, audience: str = "team") -> Generation:
     import anthropic
 
-    client = anthropic.Anthropic(timeout=180.0, max_retries=2)
+    key = api_key_for(audience)
+    if not key:
+        raise GenerationError(f"No Anthropic API key is configured for the {audience} studio.")
+    client = anthropic.Anthropic(api_key=key, timeout=180.0, max_retries=2)
     # low | medium | high | xhigh | max (Opus 5.5 defaults to medium; set explicitly).
     output_config: Any = {"effort": settings.STUDIO_AI_EFFORT}
     try:
@@ -222,6 +236,9 @@ _PALETTE_WORDS = {
     "kumkum": "KUMKUM",
     "saffron": "SAFFRON",
     "orange": "SAFFRON",
+    "white": "WHITE",
+    "light": "WHITE",
+    "clean": "WHITE",
 }
 _TEMPLATE_WORDS = {
     "festive": "UTSAVA",
@@ -413,12 +430,13 @@ def generate(
     current: dict[str, Any] | None,
     history: list[dict[str, str]],
     instruction: str,
+    audience: str = "team",
 ) -> Generation:
     if settings.STUDIO_AI_ENGINE == "claude":
         prompt = build_prompt(
             facts=facts, current=current, history=history, instruction=instruction
         )
-        generation = _claude(prompt)
+        generation = _claude(prompt, audience=audience)
     else:
         generation = _starter(facts=facts, current=current, instruction=instruction)
     generation.result = normalise(generation.result)

@@ -1,6 +1,6 @@
 {% extends "sites/page.html" %}
 {% load wagtailimages_tags %}
-{% block eyebrow %}<p class="s-eyebrow">{{ page.start|date:"l, j F Y · g:i A" }}{% if page.end %} – {{ page.end|date:"g:i A" }}{% endif %}</p>{% endblock %}
+{% block eyebrow %}<p class="s-eyebrow">{{ page.start|date:"l, j F Y" }}{% if page.start|date:"Hi" != "0000" %} · {{ page.start|date:"g:i A" }}{% endif %}{% if page.end %} – {{ page.end|date:"g:i A" }}{% endif %}</p>{% endblock %}
 {% block subhead %}{% if page.location %}<p class="s-lead s-lead--center">📍 {{ page.location }}</p>{% endif %}{% endblock %}
 {% block page_content %}<article class="s-body">
   {% if page.summary %}<p><strong>{{ page.summary }}</strong></p>{% endif %}

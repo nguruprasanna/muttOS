@@ -1,0 +1,20 @@
+{% extends "console/base.html" %}
+{% load static i18n tenant_urls %}
+{% block title %}{{ tenant.name }}{% endblock %}
+{% block sidebar %}
+    <a class="side__brand" href="{% turl 'tenant:manage' %}"><span class="side__mark"><span></span></span><span><b>{{ tenant.name|truncatechars:40 }}</b><small>{{ membership_role|default:_("Platform team") }}</small></span></a>
+    <nav aria-label="{% translate 'Mutt' %}">
+      {% if "tenant.view_dashboard" in caps %}<a href="{% turl 'tenant:manage' %}" {% if nav == "overview" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#home"/></svg>{% translate "Overview" %}</a>{% endif %}
+      {% if can_media %}<a href="{% turl 'tenant:news' %}" {% if nav == "news" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "News & events" %}</a>{% endif %}
+      {% if can_media %}<a href="{% turl 'tenant:media' %}" {% if nav == "media" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#image"/></svg>{% translate "Photos & videos" %}</a>{% endif %}
+      <a href="{% turl 'tenant:home' %}" target="_blank" rel="noopener"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "View website" %}</a>
+      {% if "content.publish" in caps or "platform.use_studio" in platform_caps %}<a href="{% turl 'tenant:design' %}" {% if nav == "design" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#sparkles"/></svg>{% translate "Design & colours" %}</a>{% endif %}
+      {% if cms_edit_url and "content.edit" in caps %}<a href="{{ cms_edit_url }}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#monitor"/></svg>{% translate "Advanced editor" %}</a>{% endif %}
+      {% if "document.view" in caps or "integration.manage" in caps or "tenant.manage_profile" in caps %}<div class="side__label">{% translate "Office" %}</div>{% endif %}
+      {% if "document.view" in caps %}<a href="{% turl 'tenant:files' %}" {% if nav == "files" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#folder"/></svg>{% translate "Files" %}</a>{% endif %}
+      {% if "integration.manage" in caps %}<a href="{% turl 'tenant:integrations' %}" {% if nav == "drive" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#globe"/></svg>{% translate "Google Drive" %}</a>{% endif %}
+      {% if "tenant.manage_profile" in caps %}<a href="{% turl 'tenant:profile' %}" {% if nav == "profile" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#shield"/></svg>{% translate "Mutt details" %}</a>{% endif %}
+      {% if "platform.use_studio" in platform_caps %}<div class="side__label">{% translate "Platform" %}</div><a href="{% url 'studio:dashboard' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#sparkles"/></svg>{% translate "Back to studio" %}</a>{% endif %}
+    </nav>
+{% endblock %}
+{% block user_role %}{{ membership_role|default:user.get_platform_role_display|default:"" }}{% endblock %}

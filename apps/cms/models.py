@@ -27,6 +27,7 @@ from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.postgres.fields import ArrayField
 from django.core.paginator import Paginator
+from django.core.validators import RegexValidator
 from django.db import models
 from django.http import Http404, HttpRequest
 from django.utils import timezone
@@ -91,7 +92,7 @@ class TenantPageForm(WagtailAdminPageForm):
         slug = cleaned.get("slug")
         parent = getattr(self, "parent_page", None)
         if slug and parent is not None and isinstance(parent.specific, TenantHomePage):
-            reserved = {"manage"} | {code for code, _name in settings.LANGUAGES}
+            reserved = {"manage", "login"} | {code for code, _name in settings.LANGUAGES}
             if slug in reserved:
                 self.add_error("slug", _("This address is reserved. Please choose another."))
         return cleaned
@@ -192,6 +193,7 @@ class Palette(models.TextChoices):
     TULASI = "TULASI", _("Tulasi green & brass")
     PEACOCK = "PEACOCK", _("Peacock blue & gold")
     LOTUS = "LOTUS", _("Lotus pink & sandal")
+    WHITE = "WHITE", _("Pure white (white pages, saffron accents)")
 
 
 # Home page sections after the hero (the next important day is always in the hero).
@@ -464,10 +466,21 @@ class GalleryPage(TenantPage):
     content_panels = Page.content_panels + [
         FieldPanel("intro"),
         InlinePanel("gallery_images", label=_("Photos")),
+        InlinePanel("gallery_videos", label=_("YouTube videos")),
     ]
 
     class Meta:
         verbose_name = _("photo gallery")
+
+    def get_context(self, request: HttpRequest, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        from .sitevm import gallery_photos, gallery_videos
+
+        context = super().get_context(request, *args, **kwargs)
+        # .all() (not a DB query) so Wagtail previews of unsaved changes work too.
+        by_order = lambda item: item.sort_order or 0  # noqa: E731
+        context["photos"] = gallery_photos(sorted(self.gallery_images.all(), key=by_order))
+        context["videos"] = gallery_videos(sorted(self.gallery_videos.all(), key=by_order))
+        return context
 
 
 class GalleryImage(Orderable):
@@ -478,6 +491,25 @@ class GalleryImage(Orderable):
     caption = models.CharField(max_length=250, blank=True)
 
     panels = [FieldPanel("image"), FieldPanel("caption")]
+
+
+class GalleryVideo(Orderable):
+    """A YouTube video shown in the gallery. Only the 11-character video id is stored;
+    it is played from youtube-nocookie.com, and only after the visitor clicks play."""
+
+    page = ParentalKey(GalleryPage, on_delete=models.CASCADE, related_name="gallery_videos")
+    youtube_id = models.CharField(
+        _("YouTube video id"),
+        max_length=11,
+        validators=[RegexValidator(r"^[A-Za-z0-9_-]{11}$", _("Not a YouTube video id."))],
+    )
+    title = models.CharField(max_length=200, blank=True)
+
+    panels = [FieldPanel("youtube_id"), FieldPanel("title")]
+
+    @property
+    def thumbnail_url(self) -> str:
+        return f"https://i.ytimg.com/vi/{self.youtube_id}/hqdefault.jpg"
 
 
 # --- Tenant ↔ CMS registry ----------------------------------------------------------------
