@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Record a new mutt" %}{% endblock %}
+{% block content %}
+  <h1>{% translate "Record a new mutt" %}</h1>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <button type="button" class="button button--block" data-fill-location>📍 {% translate "Use my current location" %}</button>
+    <p class="help" data-location-status role="status"></p>
+    {% include "onboarding/_form_fields.html" %}
+    <button type="submit" class="button button--primary button--block">{% translate "Save mutt" %}</button>
+  </form>
+  <script src="{% static 'js/field-location.js' %}" defer></script>
+{% endblock %}

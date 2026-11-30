@@ -24,6 +24,19 @@ EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
 
+# ---- browser end-to-end tests (Playwright + Chromium); never deployed ----
+FROM dev AS e2e
+USER root
+COPY requirements/e2e.txt requirements/e2e.txt
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && pip install -r requirements/e2e.txt \
+    && playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rx /ms-playwright
+USER app
+
+
 # ---- production image ----
 FROM base AS prod
 COPY . .

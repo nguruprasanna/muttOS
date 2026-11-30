@@ -12,3 +12,4 @@ backups/
 htmlcov
 staticfiles
 media
+private_media

@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
-# Restores the newest backup into a scratch database and verifies it against the live
+# Takes a fresh backup, restores it into a scratch database and verifies it against the live
 # database: same tables, same row counts, and the security objects (RLS, policies,
 # audit trigger, tenant functions) present. A backup is only trusted once this passes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 
-latest="$(ls -1t backups/muttos-*.dump 2>/dev/null | head -1 || true)"
-if [[ -z "$latest" ]]; then
-  echo "No backup found – running one first."
-  ./scripts/backup.sh
-  latest="$(ls -1t backups/muttos-*.dump | head -1)"
-fi
+# Always verify a backup taken NOW, so the comparison with the live database is exact.
+./scripts/backup.sh
+latest="$(ls -1t backups/muttos-*.dump | head -1)"
 sha256sum --check --quiet "${latest}.sha256"
 
 scratch="muttos_restore_test"

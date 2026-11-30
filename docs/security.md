@@ -23,6 +23,12 @@
 | Non-root containers (uid 10001 in prod) | `Dockerfile` |
 | Dependency scan (pip-audit), secret scan (gitleaks), locked dependencies | CI, `requirements/*.txt` |
 | Request-size limit (5 MB in memory) | settings |
+| Wagtail admin: deny-by-default allowlist for mutt staff, chooser/explorer filtered per tenant, stock global groups removed, password login disabled | `apps/cms/admin_guard.py`, `wagtail_hooks.py`, `provisioning.py` |
+| Relaxed CSP (inline script/style, same-origin framing) **only** under `/cms/`; public pages keep the strict policy | `SecurityHeadersMiddleware` |
+| Verification evidence: RLS model, private storage with no public URL, extension + magic-byte + size checks, malware-scanner hook, download only via authorizing view (attachment, `sandbox` CSP, no-store), every access audited | `apps/onboarding`, `apps/core/uploads.py` |
+| Platform reviewers read private onboarding data only through `review_packet`, which is audited (`verification.viewed`) | `apps/onboarding/services.py` |
+| Audit of profile changes records field **names**, never values | `update_profile` |
+| Geolocation permission allowed only on `/field/` pages | `SecurityHeadersMiddleware` |
 | Logs carry identifiers only (request/tenant/user/job id) | `apps/core/logging.py` |
 
 ## Rules for future phases
@@ -54,5 +60,9 @@
   registration and a provider exist; production refuses `OTP_SMS_ENABLED=true`.
 - `REMOTE_ADDR` is used for IP rate limits, so the proxy must set it correctly. Behind
   a CDN, configure trusted-proxy handling first.
+- The malware scanner is a no-op (`MALWARE_SCANNER=noop`). A ClamAV sidecar should be
+  deployed before production uploads are accepted.
+- Wagtail public media (`/media/`) and documents (`/documents/`) are public by design.
+  Never upload private material there; verification evidence has its own private flow.
 - Platform-level audit events (`tenant_id IS NULL`, e.g. logins) are unreadable by the
   runtime role. A platform audit viewer needs the platform DB role (decision T1).

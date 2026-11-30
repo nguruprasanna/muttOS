@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Mutt details" %} · {{ tenant.name }}{% endblock %}
+{% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% block content %}
+  <h1>{% translate "Mutt details" %}</h1>
+  <p class="lead">{% translate "Only your team and the verification team can see these details." %}</p>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "onboarding/_form_fields.html" %}
+    <button type="submit" class="button button--primary button--block">{% translate "Save" %}</button>
+  </form>
+{% endblock %}

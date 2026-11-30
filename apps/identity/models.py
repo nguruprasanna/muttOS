@@ -56,7 +56,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(
         max_length=16, unique=True, null=True, blank=True, validators=[validate_e164]
     )
-    display_name = models.CharField(max_length=150, blank=True)
+    # Many Indian names do not split into first/last; first_name holds the full name
+    # when there is only one. Wagtail's admin expects these two fields.
+    first_name = models.CharField(_("name"), max_length=150, blank=True)
+    last_name = models.CharField(_("family name"), max_length=150, blank=True)
     preferred_language = models.CharField(max_length=10, default="en")
     platform_role = models.CharField(max_length=32, choices=PlatformRole.choices, blank=True)
     is_active = models.BooleanField(default=True)
@@ -78,7 +81,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         ]
 
     def __str__(self) -> str:
-        return self.display_name or self.email or self.phone or str(self.pk)
+        return self.get_full_name() or self.email or self.phone or str(self.pk)
+
+    def get_full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+
+    def get_short_name(self) -> str:
+        return self.first_name or self.get_full_name()
 
     @property
     def is_platform_admin(self) -> bool:

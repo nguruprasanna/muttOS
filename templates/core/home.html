@@ -3,6 +3,7 @@
 {% block content %}
   <h1>{% translate "Find a mutt near you" %}</h1>
   <p class="lead">{% translate "Seva, darshan timings, events and donations – from the mutt itself." %}</p>
+  <p><a class="button button--primary" href="{% url 'onboarding:register' %}">🛕 {% translate "Register your mutt – free" %}</a></p>
 
   {% if my_tenants %}
     <h2>{% translate "Your mutts" %}</h2>

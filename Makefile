@@ -46,8 +46,8 @@ test: ## Run the full test suite
 test-isolation: ## Run tenant-isolation tests only
 	$(MANAGE) pytest tests/isolation
 
-test-e2e: ## Browser E2E tests (introduced with the public site in Phase B)
-	@echo "No E2E suite yet: Playwright flows arrive with Phase B (public site)." && exit 0
+test-e2e: ## Browser E2E + accessibility tests (Playwright/Chromium)
+	$(COMPOSE) run --rm e2e pytest tests/e2e -m e2e -p no:cacheprovider
 
 lint: ## Ruff lint + format check
 	$(MANAGE) ruff check .
@@ -65,8 +65,9 @@ check-migrations: ## Fail if models and migrations disagree
 
 audit-deps: ## Known-vulnerability scan of locked dependencies
 	$(MANAGE) pip-audit -r requirements/base.txt -r requirements/dev.txt
+	$(COMPOSE) run --rm e2e pip-audit -r requirements/e2e.txt
 
-ci: lint typecheck check-migrations test ## Everything CI runs locally (except image build/secret scan)
+ci: lint typecheck check-migrations test test-e2e ## Everything CI runs locally (except image build/secret scan)
 
 shell: ## Django shell as the runtime (RLS-restricted) role
 	$(APP) python manage.py shell
@@ -78,4 +79,4 @@ restore-test: ## Restore latest backup into a scratch DB and compare row counts
 	./scripts/restore-test.sh
 
 lock: ## Re-pin dependencies from requirements/*.in
-	$(MANAGE) sh -c "pip-compile -q --strip-extras --no-header -o requirements/base.txt requirements/base.in && pip-compile -q --strip-extras --no-header -o requirements/dev.txt requirements/dev.in"
+	$(MANAGE) sh -c "pip-compile -q --strip-extras --no-header -o requirements/base.txt requirements/base.in && pip-compile -q --strip-extras --no-header -o requirements/dev.txt requirements/dev.in && pip-compile -q --strip-extras --no-header -o requirements/e2e.txt requirements/e2e.in"

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Review" %} · {{ t.name }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'onboarding:review_list' %}">← {% translate "Verification queue" %}</a></p>
+  <h1>{{ t.name }}</h1>
+  <p class="lead">📍 {{ t.locality }}, {{ t.state }} · <span class="badge">{{ t.get_status_display }}</span> · <span class="badge">{{ t.get_publication_status_display }}</span></p>
+  <p class="muted">{% translate "Your access to these private details is recorded in the mutt's audit log." %}</p>
+
+  <section class="card">
+    <h2>{% translate "Details" %}</h2>
+    {% if p.profile %}
+      <table class="table"><tbody>
+        <tr><th>{% translate "Representative" %}</th><td>{{ p.profile.representative_name }}{% if p.profile.representative_role %} ({{ p.profile.representative_role }}){% endif %}</td></tr>
+        <tr><th>{% translate "Phone" %}</th><td>{{ p.profile.contact_phone|default:"—" }}</td></tr>
+        <tr><th>{% translate "Email" %}</th><td>{{ p.profile.contact_email|default:"—" }}</td></tr>
+        <tr><th>{% translate "Address" %}</th><td>{{ p.profile.address|default:"—"|linebreaksbr }}</td></tr>
+        <tr><th>{% translate "Location" %}</th><td>{% if p.profile.latitude %}{{ p.profile.latitude }}, {{ p.profile.longitude }}{% else %}—{% endif %}</td></tr>
+        <tr><th>{% translate "Parent matha" %}</th><td>{{ p.profile.parent_matha|default:"—" }}</td></tr>
+        <tr><th>{% translate "Legal status" %}</th><td>{{ p.profile.get_legal_entity_type_display }} {{ p.profile.registration_number }}</td></tr>
+        <tr><th>{% translate "Registered by" %}</th><td>{{ p.profile.get_source_display }}</td></tr>
+        {% if p.profile.field_notes %}<tr><th>{% translate "Field notes" %}</th><td>{{ p.profile.field_notes|linebreaksbr }}</td></tr>{% endif %}
+      </tbody></table>
+    {% else %}<p class="muted">{% translate "No details entered." %}</p>{% endif %}
+  </section>
+
+  <section class="card"><h2>{% translate "Documents" %}</h2>{% include "onboarding/_documents.html" with can_upload=False %}</section>
+
+  <section class="card">
+    <h2>{% translate "Decision" %}</h2>
+    <div class="tiles">
+      {% if t.status == "SUBMITTED" %}
+        <form method="post" action="{% url 'onboarding:review_action' t.pk %}">{% csrf_token %}<input type="hidden" name="action" value="start_review"><button class="button button--primary button--block">🔎 {% translate "Start review" %}</button></form>
+      {% endif %}
+      {% if t.status == "UNDER_REVIEW" %}
+        <form method="post" action="{% url 'onboarding:review_action' t.pk %}">{% csrf_token %}<input type="hidden" name="action" value="verify"><button class="button button--primary button--block">✅ {% translate "Verify" %}</button></form>
+      {% endif %}
+      {% if t.status == "SUSPENDED" %}
+        <form method="post" action="{% url 'onboarding:review_action' t.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reinstate"><button class="button button--block">↩️ {% translate "Reinstate" %}</button></form>
+      {% endif %}
+    </div>
+    {% if t.status == "SUBMITTED" or t.status == "UNDER_REVIEW" %}
+      <form method="post" action="{% url 'onboarding:review_action' t.pk %}" class="form">{% csrf_token %}
+        <input type="hidden" name="action" value="return">
+        {% with f=reason_form.reason %}{% include "onboarding/_field.html" %}{% endwith %}
+        <button class="button">✍️ {% translate "Send back to the mutt" %}</button>
+      </form>
+    {% endif %}
+    {% if t.status != "SUSPENDED" %}
+      <details><summary>{% translate "Suspend this mutt" %}</summary>
+        <form method="post" action="{% url 'onboarding:review_action' t.pk %}" class="form">{% csrf_token %}
+          <input type="hidden" name="action" value="suspend">
+          {% with f=reason_form.reason %}{% include "onboarding/_field.html" %}{% endwith %}
+          <button class="button">⛔ {% translate "Suspend" %}</button>
+        </form>
+      </details>
+    {% endif %}
+  </section>
+
+  {% if not p.has_owner and t.status == "UNDER_REVIEW" or not p.has_owner and t.status == "VERIFIED" %}
+    <section class="card">
+      <h2>🔑 {% translate "Hand over to the mutt's representative" %}</h2>
+      <p class="muted">{% translate "Only after confirming who officially represents the mutt (phone call / visit). They will sign in with this email." %}</p>
+      <form method="post" action="{% url 'onboarding:review_assign_owner' t.pk %}" class="form">{% csrf_token %}
+        {% with f=owner_form.email %}{% include "onboarding/_field.html" %}{% endwith %}
+        {% with f=owner_form.name %}{% include "onboarding/_field.html" %}{% endwith %}
+        <button class="button button--primary">{% translate "Make owner" %}</button>
+      </form>
+    </section>
+  {% endif %}
+{% endblock %}

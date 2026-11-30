@@ -25,10 +25,27 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
+    # Wagtail: public website content only. Money, bookings, complaints and permissions
+    # live in explicit Django models (see docs/adr/0001).
+    "wagtail.contrib.simple_translation",
+    "wagtail.locales",
+    "wagtail.sites",
+    "wagtail.users",
+    "wagtail.snippets",
+    "wagtail.documents",
+    "wagtail.images",
+    "wagtail.search",
+    "wagtail.admin",
+    "wagtail",
+    "modelcluster",
+    "taggit",
     "apps.core",
     "apps.identity",
     "apps.tenants",
     "apps.audit",
+    "apps.cms",
+    "apps.onboarding",
 ]
 
 MIDDLEWARE = [
@@ -39,6 +56,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.cms.admin_guard.CmsAdminGuardMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.tenants.middleware.TenantMiddleware",
@@ -155,6 +173,14 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
+# The Wagtail admin needs inline scripts/styles and same-origin framing (live preview).
+# This relaxed policy applies ONLY under /cms/; public pages keep the strict policy.
+CONTENT_SECURITY_POLICY_ADMIN = (
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+    "script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; "
+    "frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; "
+    "object-src 'none'"
+)
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
     "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
@@ -181,6 +207,44 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# Public media (Wagtail images/documents). Phase C moves this behind StorageBackend
+# (Google Drive / S3). Private uploads (verification evidence) are stored separately
+# and only ever served through an authorizing view.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+PRIVATE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
+MALWARE_SCANNER = env("MALWARE_SCANNER", "noop")
+
+# --- Wagtail ------------------------------------------------------------------
+WAGTAIL_SITE_NAME = PLATFORM_NAME
+PLATFORM_PUBLIC_URL = env("PLATFORM_PUBLIC_URL", "http://localhost:8000")
+WAGTAILADMIN_BASE_URL = PLATFORM_PUBLIC_URL
+CMS_ADMIN_PATH = "cms/"
+# Staff sign in with OTP like everyone else; Wagtail never handles passwords.
+WAGTAILADMIN_LOGIN_URL = "/accounts/login/"
+WAGTAIL_PASSWORD_MANAGEMENT_ENABLED = False
+WAGTAIL_PASSWORD_RESET_ENABLED = False
+WAGTAILUSERS_PASSWORD_ENABLED = False
+# The email address is the login identity; it must not change without OTP proof.
+WAGTAIL_EMAIL_MANAGEMENT_ENABLED = False
+WAGTAIL_GRAVATAR_PROVIDER_URL = None
+WAGTAIL_ENABLE_UPDATE_CHECK = False
+WAGTAIL_ENABLE_WHATS_NEW_BANNER = False
+WAGTAIL_I18N_ENABLED = True
+WAGTAIL_CONTENT_LANGUAGES = LANGUAGES
+WAGTAILSEARCH_BACKENDS = {"default": {"BACKEND": "wagtail.search.backends.database"}}
+WAGTAILIMAGES_MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+WAGTAILIMAGES_MAX_IMAGE_PIXELS = 64_000_000
+WAGTAILIMAGES_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+WAGTAILDOCS_EXTENSIONS = ["pdf"]
+WAGTAILDOCS_SERVE_METHOD = "serve_view"
+WAGTAILIMAGES_IMAGE_MODEL = "cms.TenantImage"
+WAGTAILDOCS_DOCUMENT_MODEL = "cms.TenantDocument"
+# Path (srirayaru.com/{slug}/) or host ({slug}.srirayaru.com) for canonical page URLs
+# generated outside a request (emails, sitemaps).
+TENANT_CANONICAL_ROUTING = env("TENANT_CANONICAL_ROUTING", "path")
+
 # --- Logging ------------------------------------------------------------------
 LOGGING = {
     "version": 1,
@@ -193,5 +257,7 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
     "loggers": {
         "django.db.backends": {"level": "WARNING"},
+        "django_tasks": {"level": "WARNING"},
+        "wagtail": {"level": "WARNING"},
     },
 }

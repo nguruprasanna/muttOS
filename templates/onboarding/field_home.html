@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Field onboarding" %}{% endblock %}
+{% block content %}
+  <h1>🧭 {% translate "Field onboarding" %}</h1>
+  <p><a class="button button--primary button--block" href="{% url 'onboarding:field_new' %}">➕ {% translate "Record a new mutt" %}</a></p>
+  <h2>{% translate "Mutts you recorded" %}</h2>
+  <ul class="list">
+    {% for t in tenants %}
+      <li><a href="{% url 'onboarding:field_detail' t.pk %}">{{ t.name }}</a> – {{ t.locality }} <span class="badge">{{ t.get_status_display }}</span></li>
+    {% empty %}
+      <li class="muted">{% translate "None yet." %}</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

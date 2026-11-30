@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
@@ -6,10 +7,12 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.audit.models import AuditEvent
+from apps.cms.models import TenantSite
 from apps.identity.decorators import tenant_capability_required
 from apps.identity.models import TenantMembership
 from apps.identity.permissions import tenant_capabilities
 from apps.identity.roles import Capability
+from apps.onboarding.forms import LanguageForm
 
 from . import services
 from .routing import request_tenant_reverse
@@ -36,11 +39,47 @@ def manage_dashboard(request: HttpRequest) -> HttpResponse:
         context["memberships"] = (
             TenantMembership.objects.filter(is_active=True)
             .select_related("user")
-            .order_by("role", "user__display_name")
+            .order_by("role", "user__first_name")
         )
     if Capability.AUDIT_VIEW in caps:
         context["audit_events"] = AuditEvent.objects.filter(tenant_id=tenant.pk)[:20]
+    if Capability.TENANT_MANAGE_PROFILE in caps:
+        from apps.onboarding.services import get_profile, list_documents
+
+        profile = get_profile(tenant)
+        context["profile_done"] = bool(
+            profile
+            and profile.representative_name
+            and (profile.contact_phone or profile.contact_email)
+        )
+        context["documents_count"] = len(list_documents(tenant))
+    site = TenantSite.objects.filter(tenant=tenant).select_related("home_page").first()
+    if site is not None:
+        context["cms_edit_url"] = f"/{settings.CMS_ADMIN_PATH}pages/{site.home_page.pk}/"
+        names = dict(settings.LANGUAGES)
+        context["site_languages"] = [names.get(code, code) for code in site.languages]
+        if Capability.CONTENT_PUBLISH in caps:
+            context["language_form"] = LanguageForm()
     return render(request, "tenants/manage.html", context)
+
+
+@require_POST
+@tenant_capability_required(Capability.CONTENT_PUBLISH)
+def add_language(request: HttpRequest) -> HttpResponse:
+    from apps.cms.provisioning import enable_language
+
+    form = LanguageForm(request.POST)
+    if form.is_valid():
+        enable_language(
+            request.tenant,  # type: ignore[attr-defined]
+            form.cleaned_data["language"],
+            actor=request.user,
+        )
+        messages.success(
+            request,
+            _("Language added. Translate the pages in the website editor, then publish them."),
+        )
+    return _back(request)
 
 
 def _back(request: HttpRequest) -> HttpResponse:

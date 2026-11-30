@@ -61,8 +61,14 @@ def register_tenant(
     state: str,
     tradition: str = "",
     default_language: str = "en",
+    make_registrant_owner: bool = True,
 ) -> Tenant:
-    """Create a DRAFT tenant and make the registrant its first owner."""
+    """Create a DRAFT tenant with its website skeleton.
+
+    Self-registration makes the registrant the first owner. Field onboarding
+    (``make_registrant_owner=False``) leaves the tenant owner-less until a platform
+    administrator assigns the verified representative (apps.onboarding)."""
+    from apps.cms.provisioning import provision_tenant_cms
     from apps.identity.services import create_initial_owner
 
     if not registrant.is_authenticated:
@@ -84,7 +90,9 @@ def register_tenant(
         tenant.save()
         with tenant_context(tenant):
             audit.record("tenant.registered", obj=tenant, actor=registrant, metadata={"slug": slug})
-            create_initial_owner(tenant, registrant)
+            provision_tenant_cms(tenant)
+            if make_registrant_owner:
+                create_initial_owner(tenant, registrant)
     return tenant
 
 
@@ -112,6 +120,11 @@ def _transition(tenant: Tenant, target: TenantStatus, *, actor: Any, reason: str
                 actor=actor,
                 metadata={"from": source, "to": target, "reason": reason[:200]},
             )
+        if S.SUSPENDED in (source, target):
+            # Capabilities change with suspension; recompute derived CMS access.
+            from apps.cms.permissions import sync_all_cms_groups
+
+            sync_all_cms_groups(locked)
     tenant.refresh_from_db()
     return tenant
 
@@ -120,10 +133,10 @@ def _transition(tenant: Tenant, target: TenantStatus, *, actor: Any, reason: str
 
 
 def submit_for_verification(tenant: Tenant, *, actor: Any) -> Tenant:
-    from apps.identity.permissions import require_capability
-    from apps.identity.roles import Capability
+    from apps.onboarding.permissions import can_manage_onboarding
 
-    require_capability(actor, tenant, Capability.TENANT_MANAGE_PROFILE)
+    if not can_manage_onboarding(actor, tenant):
+        raise PermissionDenied("Not allowed to submit this mutt for verification")
     return _transition(tenant, S.SUBMITTED, actor=actor)
 
 
@@ -242,6 +255,9 @@ def change_primary_slug(tenant: Tenant, new_slug: str, *, actor: Any) -> Tenant:
         locked.primary_slug = new_slug
         locked.save(update_fields=["primary_slug", "updated_at"])
         with tenant_context(locked):
+            from apps.cms.provisioning import sync_home_after_slug_change
+
+            sync_home_after_slug_change(locked)
             audit.record(
                 "tenant.slug_changed",
                 obj=locked,

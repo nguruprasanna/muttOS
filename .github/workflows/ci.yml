@@ -81,6 +81,42 @@ jobs:
       - name: Full suite with coverage
         run: pytest -q --cov --cov-report=term --cov-fail-under=85
 
+  e2e:
+    name: Browser E2E + accessibility (Playwright)
+    runs-on: ubuntu-latest
+    needs: [test]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-superuser-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements/e2e.txt
+      - run: pip install -r requirements/e2e.txt
+      - run: playwright install --with-deps chromium
+      - name: Create database roles
+        env:
+          PGPASSWORD: ci-superuser-password
+        run: >
+          psql -h localhost -U postgres -d postgres
+          -v owner=muttos_owner -v owner_pw=ci-owner-password
+          -v app=muttos_app -v app_pw=ci-app-password -v db=muttos
+          -f scripts/db/create_roles.sql
+      - run: pytest tests/e2e -m e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+
   security:
     name: Dependency + secret scan
     runs-on: ubuntu-latest
@@ -92,7 +128,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install pip-audit
-      - run: pip-audit -r requirements/base.txt -r requirements/dev.txt
+      - run: pip-audit -r requirements/base.txt -r requirements/dev.txt -r requirements/e2e.txt
       - name: Secret scan (gitleaks)
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \

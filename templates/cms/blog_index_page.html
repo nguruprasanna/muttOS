@@ -1,0 +1,22 @@
+{% extends "cms/base_page.html" %}
+{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% block page_content %}
+  <h1>{{ page.title }}</h1>
+  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
+  {% for post in posts %}
+    <article class="card post-card">
+      {% if post.feed_image %}{% image post.feed_image fill-400x225 class="post-card__img" %}{% endif %}
+      <h2><a href="{% pageurl post %}">{{ post.title }}</a></h2>
+      <p class="muted"><time datetime="{{ post.date|date:'Y-m-d' }}">{{ post.date|date:"j F Y" }}</time></p>
+      {% if post.intro %}<p>{{ post.intro }}</p>{% endif %}
+    </article>
+  {% empty %}
+    <p class="muted">{% translate "News will appear here." %}</p>
+  {% endfor %}
+  {% if posts.has_other_pages %}
+    <nav class="pager" aria-label="{% translate 'More news' %}">
+      {% if posts.has_previous %}<a class="button" href="?page={{ posts.previous_page_number }}">← {% translate "Newer" %}</a>{% endif %}
+      {% if posts.has_next %}<a class="button" href="?page={{ posts.next_page_number }}">{% translate "Older" %} →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

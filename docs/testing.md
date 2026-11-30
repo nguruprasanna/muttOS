@@ -21,8 +21,13 @@ role (for example, that the audit trigger stops even the owner).
 |---|---|
 | `tests/unit` | pure logic: role policy matrix, audit redaction |
 | `tests/integration` | services, OTP and login flow, lifecycle state machine, dashboard actions, health and headers, routing |
-| `tests/isolation` | tenant isolation with raw SQL (RLS) and over HTTP in path and host modes |
-| `tests/concurrency`, `tests/contract`, `tests/e2e` | added in the phases that need them (reservations, payments, public site) |
+| `tests/isolation` | tenant isolation with raw SQL (RLS), over HTTP in path and host modes, and across the Wagtail admin (every reachable surface crawled for another tenant's titles, drafts, images and documents) |
+| `tests/e2e` | Playwright/Chromium: register → verify → publish → visit; publisher creates news in Wagtail (asserts **no CSP violations**); axe-core accessibility scan of public and staff pages (no serious/critical issues) |
+| `tests/concurrency`, `tests/contract` | added in the phases that need them (reservations, payments) |
+
+E2E tests run with `make test-e2e` (excluded from `make test` by the `e2e` marker). The
+live server thread connects as the restricted app role, so RLS applies to every
+browser request as well.
 
 ## Gates covered so far (blueprint list)
 
@@ -30,7 +35,9 @@ role (for example, that the audit trigger stops even the owner).
 |---|---|---|
 | 1 | Tenant A cannot enumerate/read/mutate tenant B | ✅ DB level (raw SQL: select, insert, update, delete, move row), ORM level, HTTP level (path + host + mixed) |
 | 2 | Positive **and** negative permission tests for all roles | ✅ 9 roles × 22 capabilities matrix, service-level escalation tests, HTTP 403 tests |
-| 3–13 | concurrency, payments, WhatsApp, OAuth, OCR, E2E | later phases |
+| 11 (part) | E2E: register → verify → publish site | ✅ Playwright; seva, booking and payment steps arrive in phases D–E |
+| 14 | Accessibility smoke checks | ✅ axe-core on 10 pages |
+| 3–10, 12, 13 | concurrency, payments, WhatsApp, OAuth, OCR | later phases |
 | 15 | Backup/restore smoke test | ✅ `make restore-test` |
 
 ## Conventions

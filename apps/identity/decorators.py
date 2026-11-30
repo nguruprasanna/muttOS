@@ -6,12 +6,13 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest
+from django.http.response import HttpResponseBase
 
 from .permissions import has_capability, has_platform_capability
 from .roles import Capability, PlatformCapability
 
-View = Callable[..., HttpResponse]
+View = Callable[..., HttpResponseBase]
 AUTH_TIME_SESSION_KEY = "muttos_auth_at"
 
 
@@ -20,7 +21,7 @@ def tenant_capability_required(capability: Capability) -> Callable[[View], View]
 
     def decorator(view: View) -> View:
         @wraps(view)
-        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
             tenant = getattr(request, "tenant", None)
             if tenant is None:
                 raise Http404
@@ -38,7 +39,7 @@ def tenant_capability_required(capability: Capability) -> Callable[[View], View]
 def platform_capability_required(capability: PlatformCapability) -> Callable[[View], View]:
     def decorator(view: View) -> View:
         @wraps(view)
-        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
             if not request.user.is_authenticated:
                 return redirect_to_login(request.get_full_path())
             if not has_platform_capability(request.user, capability):
@@ -59,7 +60,7 @@ def recent_auth_required(view: View) -> View:
     This is the hook where MFA / step-up authentication plugs in."""
 
     @wraps(view)
-    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
         auth_at = request.session.get(AUTH_TIME_SESSION_KEY, 0)
         if time.time() - auth_at > settings.RECENT_AUTH_MAX_AGE_SECONDS:
             return redirect_to_login(request.get_full_path())

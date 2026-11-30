@@ -6,14 +6,15 @@ administration. The first community network is **Sri Rayaru Mutt Network**
 (`srirayaru.com/{location}`). The core stays generic: rituals, calendars, seva
 rules, tax status and governance are tenant configuration, never hard-coded.
 
-> **Status: Phase A (Foundation) complete.** See
-> [docs/phase-reports/phase-a.md](docs/phase-reports/phase-a.md). Public site/CMS (Wagtail)
-> arrives in Phase B.
+> **Status: Phase B (public platform) complete.** Mutts register themselves or through a
+> field volunteer, get verified, and publish a Wagtail-powered website.
+> See [phase A](docs/phase-reports/phase-a.md) and [phase B](docs/phase-reports/phase-b.md).
 
 ## Stack
 
-A modular Django monolith (no microservices): Python 3.12, Django 5.2 LTS, PostgreSQL 16
-with Row-Level Security, Redis, Celery and Celery Beat. Everything runs in Docker.
+A modular Django monolith (no microservices): Python 3.12, Django 5.2 LTS and
+**Wagtail 8.1** (public websites), PostgreSQL 16 with Row-Level Security, Redis, Celery
+and Celery Beat. Playwright drives the browser tests. Everything runs in Docker.
 See [docs/architecture.md](docs/architecture.md).
 
 ## Quick start
@@ -32,6 +33,14 @@ Fictional seed tenants:
 | http://localhost:8000/sample-bengaluru/ (or http://sample-bengaluru.localhost:8000/) | verified, published |
 | http://localhost:8000/sample-chennai/ | under review (staff preview only) |
 | http://localhost:8000/sample-udupi/ | draft (staff preview only) |
+| `sample-mysuru` | recorded by the field volunteer, draft, no owner yet |
+
+Useful places:
+
+- `/register/`: register a mutt (after signing in)
+- `/{slug}/manage/`: mutt dashboard, with "Edit website" leading to Wagtail at `/cms/`
+- `/field/`: field volunteers (`field-volunteer@example.test`)
+- `/platform/verification/`: verification queue (`platform-admin@example.test`)
 
 Sign in at `/accounts/login/` with any seeded **email** address, for example
 `owner@sample-bengaluru.example.test`, `auditor@sample-bengaluru.example.test`,
@@ -45,7 +54,8 @@ for using a real (free) SMTP server.
 | Command | What it does |
 |---|---|
 | `make test` | full pytest suite (runs as the RLS-restricted DB role) |
-| `make test-isolation` | tenant-isolation gate only |
+| `make test-isolation` | tenant-isolation gate only (database, HTTP, Wagtail admin) |
+| `make test-e2e` | browser flows + accessibility checks (Playwright/Chromium, `e2e` image) |
 | `make lint` / `make typecheck` | ruff, ruff format check, mypy |
 | `make check-migrations` | fail on model/migration drift |
 | `make audit-deps` | pip-audit of locked dependencies |
@@ -62,6 +72,7 @@ for using a real (free) SMTP server.
 - [Tenancy and isolation](docs/tenancy.md)
 - [Security](docs/security.md)
 - [Testing](docs/testing.md)
+- [Websites (Wagtail)](docs/cms.md)
 - [Email and sign-in codes](docs/email.md)
 - [Backup and restore](docs/backup-restore.md)
 - [Decisions required](docs/decisions-required.md): open business, legal and ritual questions

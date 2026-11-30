@@ -1,0 +1,13 @@
+{% extends "cms/base_page.html" %}
+{% load i18n wagtailcore_tags wagtailimages_tags %}
+{% block page_content %}
+  <h1>{{ page.title }}</h1>
+  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
+  <div class="gallery">
+    {% for item in page.gallery_images.all %}
+      <figure class="figure">{% image item.image fill-600x450 class="figure__img" %}{% if item.caption %}<figcaption>{{ item.caption }}</figcaption>{% endif %}</figure>
+    {% empty %}
+      <p class="muted">{% translate "Photos will appear here." %}</p>
+    {% endfor %}
+  </div>
+{% endblock %}

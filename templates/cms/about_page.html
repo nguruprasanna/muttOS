@@ -1,0 +1,7 @@
+{% extends "cms/base_page.html" %}
+{% load wagtailimages_tags %}
+{% block page_content %}
+  <h1>{{ page.title }}</h1>
+  {% if page.image %}<div class="hero">{% image page.image fill-1200x500 class="hero__img" %}</div>{% endif %}
+  {% include "cms/includes/body.html" with body=page.body %}
+{% endblock %}

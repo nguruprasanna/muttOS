@@ -2,10 +2,22 @@ amqp==5.4.2
     # via
     #   -c base.txt
     #   kombu
+annotated-types==0.8.0
+    # via
+    #   -c base.txt
+    #   pydantic
+anyascii==0.3.3
+    # via
+    #   -c base.txt
+    #   wagtail
 asgiref==3.13.0
     # via
     #   -c base.txt
     #   django
+beautifulsoup4==4.15.0
+    # via
+    #   -c base.txt
+    #   wagtail
 billiard==4.3.2
     # via
     #   -c base.txt
@@ -25,9 +37,13 @@ celery==5.7.0
 celery-types==0.26.0
     # via -r dev.in
 certifi==2026.11.20
-    # via requests
+    # via
+    #   -c base.txt
+    #   requests
 charset-normalizer==3.5.3
-    # via requests
+    # via
+    #   -c base.txt
+    #   requests
 click==8.5.1
     # via
     #   -c base.txt
@@ -53,31 +69,99 @@ coverage==7.18.0
 cyclonedx-python-lib==11.13.0
     # via pip-audit
 defusedxml==0.7.1
-    # via py-serializable
+    # via
+    #   -c base.txt
+    #   py-serializable
+    #   willow
 django==5.2.19
     # via
     #   -c base.txt
     #   -r base.in
+    #   django-filter
+    #   django-modelcluster
+    #   django-ninja
+    #   django-permissionedforms
     #   django-stubs
     #   django-stubs-ext
+    #   django-taggit
+    #   django-tasks
+    #   django-treebeard
+    #   djangorestframework
+    #   laces
+    #   modelsearch
+    #   wagtail
+django-filter==26.2
+    # via
+    #   -c base.txt
+    #   wagtail
+django-modelcluster==6.5.1
+    # via
+    #   -c base.txt
+    #   wagtail
+django-ninja==1.8.0
+    # via
+    #   -c base.txt
+    #   wagtail
+django-permissionedforms==0.1
+    # via
+    #   -c base.txt
+    #   wagtail
 django-stubs==5.2.9
     # via -r dev.in
 django-stubs-ext==6.1.2
-    # via django-stubs
+    # via
+    #   -c base.txt
+    #   django-stubs
+    #   django-tasks
+django-taggit==6.1.0
+    # via
+    #   -c base.txt
+    #   wagtail
+django-tasks==0.12.0
+    # via
+    #   -c base.txt
+    #   modelsearch
+    #   wagtail
+django-treebeard==5.3.1
+    # via
+    #   -c base.txt
+    #   wagtail
+djangorestframework==3.18.3
+    # via
+    #   -c base.txt
+    #   wagtail
+draftjs-exporter==7.3.1
+    # via
+    #   -c base.txt
+    #   wagtail
+et-xmlfile==2.0.0
+    # via
+    #   -c base.txt
+    #   openpyxl
 filelock==4.3.2
     # via cachecontrol
+filetype==1.2.0
+    # via
+    #   -c base.txt
+    #   willow
 gunicorn==23.0.0
     # via
     #   -c base.txt
     #   -r base.in
 idna==3.20
-    # via requests
+    # via
+    #   -c base.txt
+    #   requests
 iniconfig==2.3.1
     # via pytest
 kombu==5.7.0
     # via
     #   -c base.txt
     #   celery
+laces==0.1.2
+    # via
+    #   -c base.txt
+    #   wagtail
 librt==0.17.0
     # via mypy
 license-expression==30.4.4
@@ -86,6 +170,10 @@ markdown-it-py==4.3.0
     # via rich
 mdurl==0.1.2
     # via markdown-it-py
+modelsearch==1.3.2
+    # via
+    #   -c base.txt
+    #   wagtail
 msgpack==1.2.4
     # via cachecontrol
 mypy==1.19.1
@@ -96,6 +184,10 @@ mypy-extensions==1.2.0
     # via
     #   librt
     #   mypy
+openpyxl==3.1.5
+    # via
+    #   -c base.txt
+    #   wagtail
 packageurl-python==0.17.6
     # via cyclonedx-python-lib
 packaging==26.4
@@ -109,6 +201,15 @@ packaging==26.4
     #   wheel
 pathspec==1.1.1
     # via mypy
+pillow==13.0.0
+    # via
+    #   -c base.txt
+    #   pillow-heif
+    #   wagtail
+pillow-heif==1.9.0
+    # via
+    #   -c base.txt
+    #   willow
 pip-api==0.0.35
     # via pip-audit
 pip-audit==2.10.1
@@ -137,6 +238,15 @@ psycopg-binary==3.3.9
     #   psycopg
 py-serializable==2.2.0
     # via cyclonedx-python-lib
+pydantic==2.14.4
+    # via
+    #   -c base.txt
+    #   django-ninja
+    #   wagtail
+pydantic-core==2.50.5
+    # via
+    #   -c base.txt
+    #   pydantic
 pygments==2.21.0
     # via
     #   pytest
@@ -166,8 +276,10 @@ redis==6.4.0
     #   -r base.in
 requests==2.34.2
     # via
+    #   -c base.txt
     #   cachecontrol
     #   pip-audit
+    #   wagtail
 rich==15.0.0
     # via pip-audit
 ruff==0.17.6
@@ -178,10 +290,22 @@ six==1.17.0
     #   python-dateutil
 sortedcontainers==2.4.0
     # via cyclonedx-python-lib
+soupsieve==4.1.3
+    # via
+    #   -c base.txt
+    #   beautifulsoup4
 sqlparse==0.6.1
     # via
     #   -c base.txt
     #   django
+swapper==1.5.0
+    # via
+    #   -c base.txt
+    #   wagtail
+telepath==0.3.1
+    # via
+    #   -c base.txt
+    #   wagtail
 tomli==2.5.0
     # via pip-audit
 tomli-w==1.2.0
@@ -191,31 +315,51 @@ types-pyyaml==6.0.12.20261122
 typing-extensions==4.16.0
     # via
     #   -c base.txt
+    #   beautifulsoup4
     #   celery-types
     #   click-repl
     #   cyclonedx-python-lib
     #   django-stubs
     #   django-stubs-ext
+    #   django-tasks
     #   mypy
     #   psycopg
+    #   pydantic
+    #   pydantic-core
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   -c base.txt
+    #   pydantic
 tzlocal==5.4.5
     # via
     #   -c base.txt
     #   celery
 urllib3==2.8.0
-    # via requests
+    # via
+    #   -c base.txt
+    #   requests
 vine==5.1.0
     # via
     #   -c base.txt
     #   amqp
     #   celery
     #   kombu
+wagtail==8.1
+    # via
+    #   -c base.txt
+    #   -r base.in
 wcwidth==0.9.5
     # via
     #   -c base.txt
     #   prompt-toolkit
 wheel==0.48.0
     # via pip-tools
+willow==1.12.0
+    # via
+    #   -c base.txt
+    #   wagtail
+    #   willow
 
 # The following packages are considered to be unsafe in a requirements file:
 # pip

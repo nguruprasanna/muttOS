@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ t.name }}{% endblock %}
+{% block content %}
+  <h1>{{ t.name }}</h1>
+  <p class="lead">📍 {{ t.locality }}, {{ t.state }} · <span class="badge">{{ t.get_status_display }}</span></p>
+  {% if editable %}
+    <h2>📷 {% translate "Photos and documents" %}</h2>
+    {% include "onboarding/_documents.html" %}
+    <form method="post" action="{% url 'onboarding:field_submit' t.pk %}">{% csrf_token %}
+      <button class="button button--primary button--block" type="submit">📨 {% translate "Send for verification" %}</button>
+    </form>
+  {% else %}
+    <div class="alert alert--notice">{% translate "This mutt has been sent for verification or handed over to its representative. Thank you!" %}</div>
+  {% endif %}
+  <p><a href="{% url 'onboarding:field_home' %}">← {% translate "All my mutts" %}</a></p>
+{% endblock %}

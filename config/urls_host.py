@@ -1,13 +1,20 @@
 """URLconf for requests on {slug}.{PLATFORM_BASE_DOMAIN}: the tenant site is at the root."""
 
-from django.urls import include, path
+from django.conf import settings
+from django.urls import include, path, re_path
+from wagtail.admin import urls as wagtailadmin_urls
+from wagtail.documents import urls as wagtaildocs_urls
 
+from apps.cms.views import no_global_serve
 from apps.core import health
 
 urlpatterns = [
     path("healthz/", include(health.urlpatterns)),
     path("accounts/", include("apps.identity.urls")),
+    path(settings.CMS_ADMIN_PATH, include(wagtailadmin_urls)),
+    path("documents/", include(wagtaildocs_urls)),
     path("", include("apps.tenants.urls")),
+    re_path(r"^((?:[\w\-]+/)*)$", no_global_serve, name="wagtail_serve"),
 ]
 
 handler403 = "apps.core.errors.permission_denied"

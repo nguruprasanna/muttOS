@@ -6,23 +6,42 @@
   <h1>{% translate "Dashboard" %}</h1>
 
   <div class="tiles">
-    <section class="card" aria-labelledby="status-h">
-      <h2 id="status-h">✅ {% translate "Verification" %}</h2>
-      <p><span class="badge">{{ tenant.get_status_display }}</span></p>
+    {% if cms_edit_url and "content.edit" in caps %}
+      <a class="button button--primary button--block" href="{{ cms_edit_url }}">✏️ {% translate "Edit website" %}</a>
+    {% endif %}
+    <a class="button button--block" href="{% turl 'tenant:home' %}">👁️ {% translate "View website" %}</a>
+  </div>
+
+  {% if tenant.status != "VERIFIED" and "tenant.manage_profile" in caps %}
+    <section class="card" aria-labelledby="steps-h">
+      <h2 id="steps-h">✅ {% translate "Get verified" %}</h2>
       {% if tenant.status_reason and tenant.status == "DRAFT" %}
-        <div class="alert alert--notice">{{ tenant.status_reason }}</div>
+        <div class="alert alert--notice">{% translate "Message from the verification team:" %} {{ tenant.status_reason }}</div>
       {% endif %}
-      {% if tenant.status == "DRAFT" and "tenant.manage_profile" in caps %}
-        <form method="post" action="{% turl 'tenant:submit' %}">{% csrf_token %}
-          <button class="button button--primary button--block" type="submit">📨 {% translate "Send for verification" %}</button>
-        </form>
-      {% endif %}
+      <ol class="checklist">
+        <li class="{% if profile_done %}done{% endif %}"><a href="{% turl 'tenant:profile' %}">{% translate "Mutt details and contact person" %}</a></li>
+        <li class="{% if documents_count %}done{% endif %}"><a href="{% turl 'tenant:documents' %}">{% translate "Upload documents" %}</a> <span class="muted">({{ documents_count }})</span></li>
+        <li class="{% if tenant.status != 'DRAFT' %}done{% endif %}">
+          {% if tenant.status == "DRAFT" %}
+            <form method="post" action="{% turl 'tenant:submit' %}">{% csrf_token %}
+              <button class="button button--primary" type="submit" {% if not profile_done %}disabled{% endif %}>📨 {% translate "Send for verification" %}</button>
+            </form>
+          {% else %}{% translate "Sent for verification" %} – <span class="badge">{{ tenant.get_status_display }}</span>{% endif %}
+        </li>
+        <li>{% translate "Make the website live (after verification)" %}</li>
+      </ol>
+    </section>
+  {% endif %}
+
+  <div class="tiles">
+    <section class="card" aria-labelledby="status-h">
+      <h2 id="status-h">🛡️ {% translate "Verification" %}</h2>
+      <p><span class="badge">{{ tenant.get_status_display }}</span></p>
     </section>
 
     <section class="card" aria-labelledby="site-h">
       <h2 id="site-h">🌐 {% translate "Website" %}</h2>
       <p><span class="badge">{{ tenant.get_publication_status_display }}</span></p>
-      <p><a href="{% turl 'tenant:home' %}">{% translate "View website" %}</a></p>
       {% if "tenant.publish" in caps and tenant.status == "VERIFIED" %}
         <form method="post" action="{% turl 'tenant:publication' %}">{% csrf_token %}
           {% if tenant.publication_status == "PUBLISHED" %}
@@ -35,6 +54,19 @@
         </form>
       {% endif %}
     </section>
+
+    {% if site_languages %}
+      <section class="card" aria-labelledby="lang-h">
+        <h2 id="lang-h">🗣️ {% translate "Languages" %}</h2>
+        <p>{{ site_languages|join:", " }}</p>
+        {% if language_form %}
+          <form method="post" action="{% turl 'tenant:languages' %}" class="inline-form">{% csrf_token %}
+            <div class="field">{{ language_form.language.label_tag }} {{ language_form.language }}</div>
+            <button class="button" type="submit">➕ {% translate "Add" %}</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
   </div>
 
   {% if memberships is not None %}

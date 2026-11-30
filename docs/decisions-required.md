@@ -23,12 +23,15 @@ an ADR.
 
 | # | Decision | Notes |
 |---|---|---|
-| T1 | **Platform cross-tenant access.** Support staff and platform reporting need to read across tenants. Options: (a) a separate `muttos_platform` DB role with `BYPASSRLS`, used only by audited platform tooling; (b) a per-tenant break-glass grant, time-boxed and visible to the tenant owner. | Currently no runtime path can read across tenants. Recommend (b) for tenant data and (a) only for aggregate reporting. |
-| T2 | **Initial owner transfer** after field onboarding: who may assign the first `TENANT_OWNER` when a volunteer created the record? | Phase B. Proposal: a platform admin assigns the owner after OTP and human verification, and it is audited. |
+| T1 | **Platform cross-tenant access.** Support staff and platform reporting need to read across tenants. Options: (a) a separate `muttos_platform` DB role with `BYPASSRLS`, used only by audited platform tooling; (b) a per-tenant break-glass grant, time-boxed and visible to the tenant owner. | **Partly implemented (Phase B):** platform verifiers can read a mutt's onboarding profile and evidence only through `review_packet`/`open_document`, and every read is audited in that mutt's log. Everything else still has no cross-tenant path. Recommend (b) for support access and (a) only for aggregate reporting. |
+| T2 | **Initial owner transfer** after field onboarding: who may assign the first `TENANT_OWNER` when a volunteer created the record? | **Implemented as proposed:** a platform verifier assigns the owner by email during review or after verification, only if there is no owner yet. The field volunteer's access ends automatically. Still to decide: who may act as verifier for Sri Raghavendra mutts (B4). |
 | T3 | **Suspended tenants**: is read-only staff access right, or should access be fully frozen? | Read-only (`SUSPENDED_ALLOWED`) |
 | T4 | **Tradition field**: free text today. Which traditions or sampradayas should be first-class options with their own default calendars and terminology? | Needs domain input |
 | T5 | **Verification evidence types** and retention period for uploaded proof documents (DPDP retention) | Phase B, needs CA/legal input |
 | T6 | **SMS provider + DLT registration**; production email provider and sending domain | Email via SMTP is live (Mailpit locally). SMS disabled (`OTP_SMS_ENABLED=false`). |
+| T8 | **Malware scanning** of uploads (ClamAV sidecar vs a cloud scanning API) | Hook exists; currently a no-op scanner |
+| T9 | **UI translations** (Kannada, Tamil, Telugu, …) of the platform screens. Content translation works now; the interface strings need human translators (no machine translation, per blueprint) | Strings are marked for translation; no `.po` files yet |
+| T10 | **Evidence retention**: how long to keep verification documents after approval or rejection (DPDP) | Kept indefinitely for now |
 | T7 | **MFA method** for privileged roles (TOTP vs WebAuthn vs WhatsApp OTP) | Step-up hook exists |
 
 ## Never decided in code (needs a CA or lawyer)

@@ -40,3 +40,51 @@ def add_member(tenant: Tenant, user: User, role: Role, *, active: bool = True) -
 
 def login(client: Any, user: User) -> None:
     client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+
+
+def make_cms_tenant(
+    slug: str,
+    *,
+    name: str,
+    owner_email: str,
+    admin: User | None = None,
+    publish: bool = True,
+    language: str = "en",
+) -> tuple[Tenant, User]:
+    """A tenant created the real way: registration provisions its Wagtail site."""
+    from apps.onboarding import services as onboarding
+    from apps.tenants import services as lifecycle
+
+    owner = make_user(owner_email)
+    tenant = onboarding.register_self(
+        user=owner,
+        data={
+            "name": name,
+            "slug": slug,
+            "locality": "Sample town",
+            "state": "Karnataka",
+            "default_language": language,
+            "representative_name": "Sample Rep",
+            "contact_email": owner_email,
+        },
+    )
+    if publish:
+        admin = (
+            admin
+            or User.objects.filter(platform_role="PLATFORM_ADMIN").first()
+            or make_user(f"admin-{slug}@platform.example.test", platform_role="PLATFORM_ADMIN")
+        )
+        lifecycle.submit_for_verification(tenant, actor=owner)
+        lifecycle.start_review(tenant, actor=admin)
+        lifecycle.verify(tenant, actor=admin)
+        lifecycle.set_publication(tenant, actor=owner, published=True)
+    tenant.refresh_from_db()
+    return tenant, owner
+
+
+def tiny_png() -> bytes:
+    import base64
+
+    return base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    )

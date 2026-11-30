@@ -32,6 +32,13 @@ def _may_grant(actor_roles: frozenset[Role], tenant: Tenant, role: Role) -> bool
     return ROLE_CAPABILITIES[role] <= capabilities_for_roles(actor_roles, tenant)
 
 
+def _sync_cms(tenant: Tenant, user: Any) -> None:
+    # Website-editing access in Wagtail is derived from capabilities.
+    from apps.cms.permissions import sync_cms_groups
+
+    sync_cms_groups(tenant, user)
+
+
 def create_initial_owner(tenant: Tenant, user: User) -> TenantMembership:
     """System path used only when a tenant is created. Not callable from views."""
     with tenant_context(tenant):
@@ -42,6 +49,7 @@ def create_initial_owner(tenant: Tenant, user: User) -> TenantMembership:
             actor=user,
             metadata={"role": Role.TENANT_OWNER, "user_id": str(user.pk), "initial_owner": True},
         )
+        _sync_cms(tenant, user)
         return membership
 
 
@@ -65,6 +73,7 @@ def grant_role(*, actor: Any, tenant: Tenant, user: User, role: Role) -> TenantM
             actor=actor,
             metadata={"role": role, "user_id": str(user.pk)},
         )
+        _sync_cms(tenant, user)
         return membership
 
 
@@ -98,3 +107,46 @@ def revoke_role(*, actor: Any, tenant: Tenant, membership: TenantMembership) -> 
             actor=actor,
             metadata={"role": role, "user_id": str(locked.user_id)},
         )
+        _sync_cms(tenant, locked.user)
+
+
+def assign_owner_by_platform(*, actor: Any, tenant: Tenant, user: User) -> TenantMembership:
+    """Hand a field-onboarded mutt to its verified representative (decision T2).
+
+    Only platform verifiers, only while the mutt has no active owner, only once the
+    application is under review or verified. The representative then signs in by OTP
+    and finds the mutt under "Your mutts"."""
+    from apps.tenants.models import TenantStatus
+
+    from .permissions import require_platform_capability
+    from .roles import PlatformCapability
+
+    require_platform_capability(actor, PlatformCapability.VERIFY_TENANTS)
+    if tenant.status not in (TenantStatus.UNDER_REVIEW, TenantStatus.VERIFIED):
+        raise MembershipError("Assign the owner during review or after verification")
+    with tenant_context(tenant), transaction.atomic():
+        if (
+            TenantMembership.objects.select_for_update()
+            .filter(role=Role.TENANT_OWNER, is_active=True)
+            .exists()
+        ):
+            raise MembershipError("This mutt already has an owner")
+        membership, created = TenantMembership.objects.get_or_create(
+            user=user, role=Role.TENANT_OWNER, defaults={"granted_by": actor}
+        )
+        if not created:
+            membership.is_active = True
+            membership.granted_by = actor
+            membership.save(update_fields=["is_active", "granted_by", "updated_at"])
+        audit.record(
+            "membership.granted",
+            obj=membership,
+            actor=actor,
+            metadata={
+                "role": Role.TENANT_OWNER,
+                "user_id": str(user.pk),
+                "assigned_by_platform": True,
+            },
+        )
+        _sync_cms(tenant, user)
+        return membership

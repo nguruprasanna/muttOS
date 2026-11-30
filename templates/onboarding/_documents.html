@@ -1,0 +1,17 @@
+{% load i18n %}
+<ul class="list">
+  {% for d, url in rows %}
+    <li>📄 {% if url %}<a href="{{ url }}">{{ d.get_kind_display }}</a>{% else %}{{ d.get_kind_display }}{% endif %}
+      <span class="muted">{{ d.created_at|date:"j M Y" }} · {{ d.size|filesizeformat }}</span>{% if d.note %} – {{ d.note }}{% endif %}</li>
+  {% empty %}
+    <li class="muted">{% translate "No documents yet." %}</li>
+  {% endfor %}
+</ul>
+{% if can_upload %}
+  <h2>⬆️ {% translate "Add a document" %}</h2>
+  <form method="post" enctype="multipart/form-data" class="form" novalidate>
+    {% csrf_token %}
+    {% include "onboarding/_form_fields.html" %}
+    <button type="submit" class="button button--primary button--block">{% translate "Upload" %}</button>
+  </form>
+{% endif %}

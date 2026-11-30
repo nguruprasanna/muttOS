@@ -6,6 +6,7 @@ whole suite exercises PostgreSQL Row-Level Security exactly as production does, 
 just the dedicated isolation tests.
 """
 
+import importlib.util
 from collections.abc import Iterator
 
 import pytest
@@ -16,6 +17,9 @@ from apps.identity.otp import MockOTPProvider
 from apps.identity.roles import PlatformRole, Role
 
 from .factories import add_member, make_tenant, make_user
+
+# Browser tests need Playwright, which only the `e2e` image installs (make test-e2e).
+collect_ignore = [] if importlib.util.find_spec("playwright") else ["e2e"]
 
 
 @pytest.fixture(autouse=True)
@@ -37,6 +41,12 @@ def _clear_state() -> Iterator[None]:
     cache.clear()
     yield
     MockOTPProvider.outbox.clear()
+
+
+@pytest.fixture(autouse=True)
+def _isolated_file_storage(settings, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "private"
 
 
 @pytest.fixture

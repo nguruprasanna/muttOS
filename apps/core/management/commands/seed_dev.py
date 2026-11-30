@@ -4,15 +4,21 @@ Everything is created through the domain services, so seeding also exercises the
 same authorization, state machine and audit paths as production.
 """
 
+from datetime import time, timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
+from apps.cms.permissions import sync_all_cms_groups
+from apps.cms.provisioning import provision_tenant_cms
 from apps.identity import services as membership_services
 from apps.identity.models import User
 from apps.identity.roles import PlatformRole, Role
+from apps.onboarding import services as onboarding_services
 from apps.tenants import services as tenant_services
 from apps.tenants.models import Tenant
 
@@ -62,7 +68,7 @@ STAFF_ROLES = [
 
 def _user(email: str, name: str, **extra: Any) -> User:
     user = User.objects.filter(email=email).first()
-    return user or User.objects.create_user(email=email, display_name=name, **extra)
+    return user or User.objects.create_user(email=email, first_name=name, **extra)
 
 
 class Command(BaseCommand):
@@ -85,25 +91,35 @@ class Command(BaseCommand):
                 "Platform Admin (sample)",
                 platform_role=PlatformRole.PLATFORM_ADMIN,
             )
-            _user(
+            volunteer = _user(
                 f"field-volunteer@{DOMAIN}",
                 "Field Volunteer (sample)",
                 platform_role=PlatformRole.FIELD_VOLUNTEER,
             )
 
             for spec in TENANTS:
-                if Tenant.objects.filter(primary_slug=spec["slug"]).exists():
+                existing = Tenant.objects.filter(primary_slug=spec["slug"]).first()
+                if existing is not None:
+                    # Upgrade data seeded by older versions (CMS site, Wagtail groups).
+                    provision_tenant_cms(existing)
+                    sync_all_cms_groups(existing)
                     self.stdout.write(f"  exists: {spec['slug']}")
                     continue
                 owner = _user(f"owner@{spec['slug']}.{DOMAIN}", f"Owner – {spec['slug']}")
-                tenant = tenant_services.register_tenant(
-                    registrant=owner,
-                    name=spec["name"],
-                    slug=spec["slug"],
-                    locality=spec["locality"],
-                    state=spec["state"],
-                    tradition=spec["tradition"],
-                    default_language=spec["language"],
+                tenant = onboarding_services.register_self(
+                    user=owner,
+                    data={
+                        "name": spec["name"],
+                        "slug": spec["slug"],
+                        "locality": spec["locality"],
+                        "state": spec["state"],
+                        "tradition": spec["tradition"],
+                        "default_language": spec["language"],
+                        "representative_name": f"Owner – {spec['slug']}",
+                        "representative_role": "Trustee (sample)",
+                        "contact_phone": "+919800000001",
+                        "contact_email": f"office@{spec['slug']}.{DOMAIN}",
+                    },
                 )
                 for role in STAFF_ROLES:
                     staff = _user(
@@ -120,11 +136,81 @@ class Command(BaseCommand):
                 if spec["target"] == "PUBLISHED":
                     tenant_services.verify(tenant, actor=admin)
                     tenant_services.set_publication(tenant, actor=owner, published=True)
+                    _sample_content(tenant)
                 self.stdout.write(
                     self.style.SUCCESS(f"  created: {spec['slug']} ({spec['target']})")
                 )
+
+            if not Tenant.objects.filter(primary_slug="sample-mysuru").exists():
+                onboarding_services.register_by_field_volunteer(
+                    volunteer=volunteer,
+                    data={
+                        "name": "Rayaru Mutt – Sample Mysuru",
+                        "slug": "sample-mysuru",
+                        "locality": "Agrahara (sample)",
+                        "state": "Karnataka",
+                        "default_language": "kn",
+                        "representative_name": "Sample Archaka",
+                        "representative_role": "Archaka",
+                        "contact_phone": "+919800000002",
+                        "latitude": Decimal("12.300000"),
+                        "longitude": Decimal("76.650000"),
+                        "field_notes": "Fictional field visit for development.",
+                    },
+                )
+                self.stdout.write(self.style.SUCCESS("  created: sample-mysuru (field, DRAFT)"))
 
         self.stdout.write(
             "Sign in at /accounts/login/ with e.g. owner@sample-bengaluru.example.test; "
             "the code arrives in Mailpit (http://localhost:8025)."
         )
+
+
+def _sample_content(tenant: Tenant) -> None:
+    """Fictional website content so the published sample site looks real."""
+    from apps.cms.models import BlogIndexPage, BlogPage, EventIndexPage, EventPage, TenantSite
+
+    home = TenantSite.objects.get(tenant=tenant).home_page
+    home.tagline = "Sample welcome line – fictional development data"
+    home.important_day_title = "Aradhana Mahotsava (sample)"
+    home.important_day_date = timezone.localdate() + timedelta(days=20)
+    home.announcement = "<p>Annadana every Thursday after the noon pooja (sample).</p>"
+    home.timings = [
+        (
+            "timing",
+            {"label": "Morning darshan", "opens": time(6, 0), "closes": time(12, 30), "note": ""},
+        ),
+        (
+            "timing",
+            {
+                "label": "Evening darshan",
+                "opens": time(17, 0),
+                "closes": time(20, 30),
+                "note": "Closed during eclipses",
+            },
+        ),
+    ]
+    home.phone = "+919800000001"
+    home.map_url = "https://www.openstreetmap.org/"
+    home.save_revision(log_action=False).publish(log_action=False)
+
+    events = home.get_children().type(EventIndexPage).first().specific
+    event = EventPage(
+        title="Rathotsava (sample)",
+        slug="rathotsava",
+        start=timezone.now() + timedelta(days=10),
+        location="Mutt courtyard",
+        summary="Fictional event for development.",
+    )
+    events.add_child(instance=event)
+    event.save_revision(log_action=False).publish(log_action=False)
+
+    news = home.get_children().type(BlogIndexPage).first().specific
+    post = BlogPage(
+        title="Renovation of the prakara begins (sample)",
+        slug="renovation",
+        intro="Fictional news item for development.",
+        body=[("paragraph", "<p>This is sample content.</p>")],
+    )
+    news.add_child(instance=post)
+    post.save_revision(log_action=False).publish(log_action=False)

@@ -1,0 +1,156 @@
+"""Blueprint E2E gates for Phase B, driven through a real browser:
+
+1. register → verify → publish → public site
+2. a publisher adds news in the Wagtail editor (under our CSP) → visible publicly
+3. accessibility smoke checks (axe-core) on key public and staff pages
+"""
+
+import re
+from typing import Any
+
+import pytest
+from axe_playwright_python.sync_playwright import Axe
+from playwright.sync_api import expect
+
+from apps.cms.models import BlogIndexPage, TenantSite
+from apps.identity.roles import PlatformRole
+from tests.factories import make_cms_tenant, make_user
+
+pytestmark = pytest.mark.e2e
+PDF = b"%PDF-1.4\n% e2e sample\n"
+
+
+def _watch_csp(page: Any) -> list[str]:
+    violations: list[str] = []
+    page.on(
+        "console",
+        lambda m: (
+            violations.append(m.text)
+            if "Content Security Policy" in m.text or "Content-Security-Policy" in m.text
+            else None
+        ),
+    )
+    return violations
+
+
+def test_register_verify_publish_and_visit(live_server, browser, otp_login) -> None:  # type: ignore[no-untyped-def]
+    admin = make_user("admin@e2e.example.test", platform_role=PlatformRole.PLATFORM_ADMIN)
+
+    founder = browser.new_context().new_page()
+    csp = _watch_csp(founder)
+    otp_login(founder, "founder@e2e.example.test")
+    founder.goto(f"{live_server.url}/register/")
+    founder.get_by_label("Name of the mutt").fill("E2E Sample Mutt")
+    founder.get_by_label("Area / town").fill("Eetown")
+    founder.get_by_label("Your name").fill("Founder")
+    founder.get_by_label("Mutt phone number").fill("9845033333")
+    founder.get_by_role("button", name="Register").click()
+    expect(founder).to_have_url(re.compile(r"/eetown/manage/$"))
+
+    founder.get_by_role("link", name="Upload documents").click()
+    founder.get_by_label("What is this document?").select_option("AFFILIATION_LETTER")
+    founder.get_by_label("File (PDF").set_input_files(
+        files=[{"name": "letter.pdf", "mimeType": "application/pdf", "buffer": PDF}]
+    )
+    founder.get_by_role("button", name="Upload").click()
+    expect(founder.get_by_text("Document uploaded.")).to_be_visible()
+
+    founder.goto(f"{live_server.url}/eetown/manage/")
+    founder.get_by_role("button", name="Send for verification").click()
+    expect(founder.get_by_text("Sent for verification. We will contact you soon.")).to_be_visible()
+
+    reviewer = browser.new_context().new_page()
+    otp_login(reviewer, admin.email)
+    reviewer.goto(f"{live_server.url}/platform/verification/")
+    reviewer.get_by_role("link", name="E2E Sample Mutt").click()
+    expect(reviewer.get_by_role("link", name="Letter from parent matha")).to_be_visible()
+    reviewer.get_by_role("button", name="Start review").click()
+    reviewer.get_by_role("button", name="Verify").click()
+    expect(reviewer.get_by_text("Verified").first).to_be_visible()
+
+    founder.goto(f"{live_server.url}/eetown/manage/")
+    founder.get_by_role("button", name="Make website live").click()
+    expect(founder.get_by_text("Website is now live.")).to_be_visible()
+
+    visitor = browser.new_context().new_page()
+    visitor.goto(f"{live_server.url}/eetown/")
+    expect(visitor.get_by_role("heading", level=1, name="E2E Sample Mutt")).to_be_visible()
+    visitor.get_by_role("link", name="Events").first.click()
+    expect(visitor.get_by_text("No upcoming events yet.")).to_be_visible()
+    assert csp == []
+
+
+def test_publisher_adds_news_in_wagtail(live_server, browser, otp_login) -> None:  # type: ignore[no-untyped-def]
+    tenant, owner = make_cms_tenant(
+        "e2e-cms", name="E2E CMS Mutt", owner_email="owner@e2e-cms.example.test"
+    )
+    news = (
+        TenantSite.objects.get(tenant=tenant).home_page.get_children().type(BlogIndexPage).first()
+    )
+
+    page = browser.new_context().new_page()
+    csp = _watch_csp(page)
+    otp_login(page, owner.email)
+    page.goto(f"{live_server.url}/e2e-cms/manage/")
+    page.get_by_role("link", name="Edit website").click()
+    expect(page.get_by_text("E2E CMS Mutt").first).to_be_visible()
+
+    page.goto(f"{live_server.url}/cms/pages/add/cms/blogpage/{news.pk}/")
+    page.wait_for_load_state("networkidle")  # Wagtail's editor JS must be bound
+    title = page.locator("#id_title")
+    title.press_sequentially("Hello from the browser")  # real key events, like a person
+    title.press("Tab")
+    # Wagtail derives the URL slug from the title in JS; publishing before that has
+    # happened fails validation, so wait for it explicitly.
+    expect(page.locator("#id_slug")).to_have_value("hello-from-the-browser")
+    page.get_by_role("button", name="More actions").first.click()
+    page.get_by_role("button", name="Publish").click()
+    expect(page.get_by_text("created and published")).to_be_visible()
+
+    visitor = browser.new_context().new_page()
+    visitor.goto(f"{live_server.url}/e2e-cms/news/")
+    visitor.get_by_role("link", name="Hello from the browser").click()
+    expect(visitor.get_by_role("heading", level=1, name="Hello from the browser")).to_be_visible()
+    assert csp == [], csp
+
+
+def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: ignore[no-untyped-def]
+    tenant, owner = make_cms_tenant(
+        "a11y-site", name="A11y Sample Mutt", owner_email="owner@a11y.example.test"
+    )
+    axe = Axe()
+    page = browser.new_context().new_page()
+    public = [
+        "/",
+        "/accounts/login/",
+        "/a11y-site/",
+        "/a11y-site/events/",
+        "/a11y-site/news/",
+        "/a11y-site/photos/",
+    ]
+    staff = [
+        "/register/",
+        "/a11y-site/manage/",
+        "/a11y-site/manage/profile/",
+        "/a11y-site/manage/documents/",
+    ]
+    failures: dict[str, list[str]] = {}
+
+    def check(path: str) -> None:
+        page.goto(f"{live_server.url}{path}")
+        results = axe.run(page)
+        assert results.response["passes"], f"axe did not evaluate {path}"
+        serious = [
+            f"{v['id']}: {v['help']}"
+            for v in results.response["violations"]
+            if v.get("impact") in ("serious", "critical")
+        ]
+        if serious:
+            failures[path] = serious
+
+    for path in public:
+        check(path)
+    otp_login(page, owner.email)
+    for path in staff:
+        check(path)
+    assert failures == {}, failures

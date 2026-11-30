@@ -10,6 +10,7 @@ dependencies = [
     "celery>=5.4,<6",
     "redis>=5.0,<7",
     "gunicorn>=23,<24",
+    "wagtail>=8.1,<9",
 ]
 
 [project.optional-dependencies]
@@ -39,7 +40,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S311", "S608"]  # S608: SQL built from constant table names
+"tests/**" = ["S105", "S106", "S311", "S608", "RUF059"]
+"apps/cms/models.py" = ["RUF005"]  # Wagtail idiom: Page.content_panels + [...]  # S608: SQL built from constant table names
 "config/settings/test.py" = ["S105"]
 
 [tool.mypy]
@@ -50,14 +52,25 @@ check_untyped_defs = true
 warn_unused_ignores = true
 exclude = ["apps/.*/migrations/"]
 
+[[tool.mypy.overrides]]
+# Wagtail's Page metaclass hides field types from the django-stubs plugin.
+module = "apps.cms.models"
+disable_error_code = ["var-annotated"]
+
+[[tool.mypy.overrides]]
+# django-stubs cannot resolve reverse managers declared by Wagtail's abstract media models.
+module = "apps.identity.models"
+disable_error_code = ["django-manager-missing"]
+
 [tool.django-stubs]
 django_settings_module = "config.settings.test"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --ds=config.settings.test"
+addopts = "-ra --strict-markers --ds=config.settings.test -m 'not e2e'"
 markers = [
+    "e2e: browser end-to-end tests (run with `make test-e2e`, needs the e2e image)",
     "as_owner: run the test as the table-owning DB role instead of the runtime app role (RLS bypassed)",
 ]
 

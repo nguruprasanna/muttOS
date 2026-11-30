@@ -74,5 +74,18 @@ services:
       DB_USER: ${MUTTOS_OWNER_USER}
       DB_PASSWORD: ${MUTTOS_OWNER_PASSWORD}
 
+  # Browser end-to-end tests (Playwright/Chromium) against an in-process live server.
+  e2e:
+    <<: *app
+    profiles: ["tools"]
+    build:
+      context: .
+      target: e2e
+    image: muttos-e2e:local
+    environment:
+      <<: *app-env
+      DB_USER: ${MUTTOS_OWNER_USER}
+      DB_PASSWORD: ${MUTTOS_OWNER_PASSWORD}
+
 volumes:
   pgdata:

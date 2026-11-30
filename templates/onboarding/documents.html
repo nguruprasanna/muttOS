@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Documents" %} · {{ tenant.name }}{% endblock %}
+{% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% block content %}
+  <h1>📄 {% translate "Documents for verification" %}</h1>
+  <p class="lead">{% translate "Private: only your owners/managers and the verification team can open these. Useful: a letter from the parent matha, trust registration, address proof." %}</p>
+  {% include "onboarding/_documents.html" %}
+  <p><a href="{% turl 'tenant:manage' %}">← {% translate "Back to dashboard" %}</a></p>
+{% endblock %}

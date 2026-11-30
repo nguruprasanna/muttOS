@@ -40,6 +40,7 @@ def test_full_lifecycle_to_published(registrant, platform_admin) -> None:  # typ
         actions = list(AuditEvent.objects.order_by("timestamp").values_list("action", flat=True))
     assert actions == [
         "tenant.registered",
+        "cms.provisioned",
         "membership.granted",
         "tenant.status_changed",
         "tenant.status_changed",

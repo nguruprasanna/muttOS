@@ -5,3 +5,4 @@ psycopg[binary]>=3.2,<4
 celery>=5.4,<6
 redis>=5.0,<7
 gunicorn>=23,<24
+wagtail>=8.1,<9

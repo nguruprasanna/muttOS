@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Register your mutt" %}{% endblock %}
+{% block content %}
+  <h1>🛕 {% translate "Register your mutt" %}</h1>
+  <p class="lead">{% translate "Takes 2 minutes. Your free website is created straight away and goes live after verification." %}</p>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "onboarding/_form_fields.html" %}
+    <button type="submit" class="button button--primary button--block">{% translate "Register" %}</button>
+  </form>
+{% endblock %}

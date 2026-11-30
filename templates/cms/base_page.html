@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n wagtailcore_tags cms_tags tenant_urls %}
+{% block title %}{% if page.pk != home.pk %}{{ page.seo_title|default:page.title }} · {% endif %}{{ home.title }}{% endblock %}
+{% block brand %}<a class="brand" href="{% pageurl home %}">🛕 {{ home.title }}</a>{% endblock %}
+{% block site_nav %}
+  <nav class="site-nav" aria-label="{% translate 'Mutt website' %}">
+    <div class="container site-nav__inner">
+      <a href="{% pageurl home %}" {% if page.pk == home.pk %}aria-current="page"{% endif %}>🏠 {% translate "Home" %}</a>
+      {% for item in menu_pages %}
+        <a href="{% pageurl item %}" {% if item.pk == page.pk %}aria-current="page"{% endif %}>{{ item.title }}</a>
+      {% endfor %}
+      {% page_languages page as languages %}
+      {% if languages|length > 1 %}
+        <span class="lang-switch" aria-label="{% translate 'Language' %}">
+          {% for lang in languages %}
+            {% if lang.current %}<strong lang="{{ lang.code }}">{{ lang.name }}</strong>{% else %}<a href="{{ lang.url }}" lang="{{ lang.code }}" hreflang="{{ lang.code }}">{{ lang.name }}</a>{% endif %}
+          {% endfor %}
+        </span>
+      {% endif %}
+    </div>
+  </nav>
+{% endblock %}
+{% block content %}
+  {% if preview %}
+    <div class="alert alert--notice" role="status">
+      👁️ {% translate "Preview – this website is not public yet." %}
+      <a href="{% tenant_url site_tenant 'tenant:manage' %}">{% translate "Go to dashboard" %}</a>
+    </div>
+  {% endif %}
+  {% block page_content %}{% endblock %}
+{% endblock %}
+{% block footer %}{{ home.title }} · {% translate "on" %} {{ PLATFORM_NAME }}{% endblock %}

@@ -16,7 +16,7 @@ Rationale: [ADR 0001](adr/0001-modular-django-monolith.md). FastAPI and microser
 are explicitly out of scope until one subsystem has scaling needs that differ from the
 rest.
 
-## Apps (Phase A)
+## Apps
 
 | App | Responsibility |
 |---|---|
@@ -24,6 +24,8 @@ rest.
 | `apps.tenants` | `Tenant` registry and slug aliases, tenant context, `TenantOwnedModel`, host/path routing middleware, lifecycle service (verification state machine, publication, slug changes), background-job helper |
 | `apps.identity` | `User` (email and/or E.164 phone), OTP login, `TenantMembership`, roles → capabilities, membership service (escalation rules) |
 | `apps.audit` | append-only `AuditEvent` and its single writer, `audit.service.record` |
+| `apps.cms` | Wagtail page types, custom image/document models, per-tenant provisioning (tree, collection, groups, workflow), capability → group sync, tenant page serving, admin guard and hooks. See [cms.md](cms.md) |
+| `apps.onboarding` | self registration, field-volunteer onboarding (`FieldAssignment`), private `TenantProfile` and `VerificationDocument` (RLS + private storage), platform verification queue, owner handover |
 
 Later phases add apps with the same layout: `models.py`, a `services.py` that holds the
 state transitions, thin `views.py`, and migrations that enable RLS. The planned set is
@@ -45,6 +47,8 @@ as empty stubs.
 4. `ATOMIC_REQUESTS` wraps the view in a savepoint, so an exception rolls back the view's
    writes.
 5. Views check **capabilities** (`tenant_capability_required`) and call domain services.
+6. Anything under a tenant that is not `manage/…` is a Wagtail page, served by
+   `apps.cms.views.serve_tenant_page` from that tenant's own subtree.
 
 ## Addressing
 

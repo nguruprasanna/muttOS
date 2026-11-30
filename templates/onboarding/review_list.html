@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Verification queue" %}{% endblock %}
+{% block content %}
+  <h1>🛡️ {% translate "Verification queue" %}</h1>
+  <table class="table">
+    <thead><tr><th>{% translate "Mutt" %}</th><th>{% translate "Place" %}</th><th>{% translate "Status" %}</th><th>{% translate "Since" %}</th></tr></thead>
+    <tbody>
+      {% for t in queue %}
+        <tr><td><a href="{% url 'onboarding:review_detail' t.pk %}">{{ t.name }}</a></td><td>{{ t.locality }}, {{ t.state }}</td><td><span class="badge">{{ t.get_status_display }}</span></td><td>{{ t.updated_at|date:"j M Y" }}</td></tr>
+      {% empty %}
+        <tr><td colspan="4" class="muted">{% translate "Nothing waiting." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <h2>{% translate "Recently changed" %}</h2>
+  <ul class="list">{% for t in recent %}<li><a href="{% url 'onboarding:review_detail' t.pk %}">{{ t.name }}</a> <span class="badge">{{ t.get_status_display }}</span></li>{% endfor %}</ul>
+{% endblock %}

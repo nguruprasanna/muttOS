@@ -44,6 +44,17 @@ class SecurityHeadersMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         response = self.get_response(request)
-        response.setdefault("Content-Security-Policy", settings.CONTENT_SECURITY_POLICY)
-        response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        path = request.path_info
+        if path.startswith("/" + settings.CMS_ADMIN_PATH):
+            response.setdefault("Content-Security-Policy", settings.CONTENT_SECURITY_POLICY_ADMIN)
+            # Live preview renders in a same-origin iframe.
+            if response.get("X-Frame-Options") == "DENY":
+                response["X-Frame-Options"] = "SAMEORIGIN"
+        else:
+            response.setdefault("Content-Security-Policy", settings.CONTENT_SECURITY_POLICY)
+        # Field volunteers record the mutt's GPS location from their phone.
+        geolocation = "(self)" if path.startswith("/field/") else "()"
+        response.setdefault(
+            "Permissions-Policy", f"camera=(self), microphone=(), geolocation={geolocation}"
+        )
         return response
