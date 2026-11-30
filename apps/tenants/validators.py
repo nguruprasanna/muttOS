@@ -79,3 +79,10 @@ def validate_tenant_slug(value: str) -> None:
         raise ValidationError(
             _("This web address is reserved. Please choose another."), code="reserved_slug"
         )
+
+
+def validate_language(value: str) -> None:
+    from django.conf import settings
+
+    if value not in {code for code, _name in settings.LANGUAGES}:
+        raise ValidationError(_("This language is not supported."), code="invalid_language")

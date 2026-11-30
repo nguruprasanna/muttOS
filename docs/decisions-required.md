@@ -14,7 +14,7 @@ an ADR.
 | B4 | Who has final authority to mark a Sri Raghavendra mutt "official/verified"? | the `platform.verify_tenants` capability (platform admins) |
 | B5 | Can the Mantralayam Panchanga be used as a reference, and under what permission? | calendars will be tenant-entered/imported; nothing calculated is authoritative |
 | B6 | Accounting scope: simple income/expense vs double-entry from the first paid release | simple model, designed to allow a ledger later |
-| B7 | Launch languages | en, kn, ta, te, hi, ml are configured; translations not yet written |
+| B7 | Launch languages | **Decided:** English, Kannada, Tamil, Telugu (`LANGUAGES`). More can be added later in settings. UI-string translations are still pending (T9) |
 | B8 | Free-tier sustainability (who pays messaging and payment setup) | none in code |
 | B9 | WhatsApp: one central number vs mutt-owned numbers | not implemented (Phase I) |
 | B10 | Data residency: India-hosted production | recommended; hosting not chosen |
@@ -30,7 +30,7 @@ an ADR.
 | T5 | **Verification evidence types** and retention period for uploaded proof documents (DPDP retention) | Phase B, needs CA/legal input |
 | T6 | **SMS provider + DLT registration**; production email provider and sending domain | Email via SMTP is live (Mailpit locally). SMS disabled (`OTP_SMS_ENABLED=false`). |
 | T8 | **Malware scanning** of uploads (ClamAV sidecar vs a cloud scanning API) | Hook exists; currently a no-op scanner |
-| T9 | **UI translations** (Kannada, Tamil, Telugu, …) of the platform screens. Content translation works now; the interface strings need human translators (no machine translation, per blueprint) | Strings are marked for translation; no `.po` files yet |
+| T9 | **UI translations** (Kannada, Tamil, Telugu) of the platform screens. Content translation works now; the interface strings need human translators (no machine translation, per blueprint) | Strings are marked for translation; no `.po` files yet |
 | T10 | **Evidence retention**: how long to keep verification documents after approval or rejection (DPDP) | Kept indefinitely for now |
 | T7 | **MFA method** for privileged roles (TOTP vs WebAuthn vs WhatsApp OTP) | Step-up hook exists |
 

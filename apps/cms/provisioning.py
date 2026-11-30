@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -33,6 +34,8 @@ from .models import (
     TenantSite,
 )
 
+logger = logging.getLogger("muttos.cms")
+
 # Wagtail's initial migrations create these with permissions on the WHOLE tree. In a
 # multi-tenant install that is a cross-tenant back door, so they are removed.
 STOCK_GROUPS = ("Moderators", "Editors")
@@ -52,12 +55,36 @@ def ensure_locales() -> None:
         Locale.objects.get_or_create(language_code=code)
 
 
+def remove_unconfigured_locales() -> list[str]:
+    """Drop Wagtail locales for languages no longer in settings.LANGUAGES.
+
+    Only the platform's own empty container pages are deleted. A locale that still
+    holds any mutt content is kept (and reported) – content is never deleted here."""
+    configured = {code for code, _name in settings.LANGUAGES}
+    removed = []
+    for locale in Locale.objects.exclude(language_code__in=configured):
+        for page in PlatformRootPage.objects.filter(locale=locale):
+            if not page.get_children().exists():
+                page.delete()
+        if Page.objects.filter(locale=locale).exists():
+            logger.warning(
+                "Locale %s still has pages; not removed",
+                locale.language_code,
+                extra={"event": "cms.locale_kept"},
+            )
+            continue
+        removed.append(locale.language_code)
+        locale.delete()
+    return removed
+
+
 @transaction.atomic
 def ensure_cms_bootstrap() -> PlatformRootPage:
     """Platform root page in every locale, default Site pointing at it, stock global
     groups/workflow removed."""
     ensure_locales()
     default_locale = Locale.objects.get(language_code=settings.LANGUAGE_CODE)
+    remove_unconfigured_locales()
     # Wagtail creates these in its migrations; recreate if a database flush removed them.
     if not Page.objects.filter(depth=1).exists():
         Page.add_root(instance=Page(title="Root", slug="root", locale=default_locale))

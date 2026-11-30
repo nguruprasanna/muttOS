@@ -190,13 +190,13 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # --- I18N ---------------------------------------------------------------------
 LANGUAGE_CODE = "en"
+# Launch languages. Adding one later: append here, then run `make seed` or
+# provision_tenant_cms (creates the Wagtail locale). Removing one: see cms provisioning.
 LANGUAGES = [
     ("en", "English"),
     ("kn", "ಕನ್ನಡ"),
     ("ta", "தமிழ்"),
     ("te", "తెలుగు"),
-    ("hi", "हिन्दी"),
-    ("ml", "മലയാളം"),
 ]
 TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True

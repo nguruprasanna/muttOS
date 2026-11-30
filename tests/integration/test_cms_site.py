@@ -162,3 +162,55 @@ def test_cms_access_follows_roles_and_suspension(site, platform_admin) -> None: 
     assert not owner.groups.exists()
     lifecycle.reinstate(tenant, actor=platform_admin, to_status="VERIFIED")
     assert set(owner.groups.all()) == {s.editors_group, s.publishers_group}
+
+
+# --- Launch languages: English, Kannada, Tamil, Telugu ---------------------------------
+
+
+def test_launch_languages_are_exactly_en_kn_ta_te(settings) -> None:  # type: ignore[no-untyped-def]
+    assert [code for code, _name in settings.LANGUAGES] == ["en", "kn", "ta", "te"]
+    assert settings.WAGTAIL_CONTENT_LANGUAGES == settings.LANGUAGES
+
+
+@pytest.mark.parametrize("code", ["hi", "ml", "xx"])
+def test_unsupported_languages_rejected_everywhere(client, db, code) -> None:  # type: ignore[no-untyped-def]
+    from django.core.exceptions import ValidationError
+
+    from apps.tenants.services import register_tenant
+
+    user = make_user(f"u-{code}@example.test")
+    with pytest.raises(ValidationError):
+        register_tenant(
+            registrant=user,
+            name="X",
+            slug=f"lang-{code}",
+            locality="L",
+            state="Goa",
+            default_language=code,
+        )
+    login(client, user)
+    response = client.post(
+        "/register/",
+        {
+            "name": "X",
+            "locality": "Lang Town",
+            "state": "Goa",
+            "default_language": code,
+            "representative_name": "R",
+        },
+    )
+    assert response.status_code == 200 and "default_language" in response.context["form"].errors
+
+
+def test_removing_a_language_drops_only_empty_locales(site, settings) -> None:  # type: ignore[no-untyped-def]
+    from apps.cms.provisioning import ensure_cms_bootstrap, remove_unconfigured_locales
+
+    tenant, owner, s = site  # content in "kn"
+    settings.LANGUAGES = [("en", "English"), ("ta", "Tamil")]
+    settings.WAGTAIL_CONTENT_LANGUAGES = settings.LANGUAGES
+    removed = remove_unconfigured_locales()
+    assert "te" in removed  # empty container only → removed
+    assert "kn" not in removed  # this mutt's site lives there → kept, content untouched
+    assert Locale.objects.filter(language_code="kn").exists()
+    assert TenantHomePage.objects.filter(pk=s.home_page.pk).exists()
+    ensure_cms_bootstrap()  # idempotent with the reduced list

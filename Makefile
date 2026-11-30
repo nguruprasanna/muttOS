@@ -31,8 +31,9 @@ down: ## Stop all services
 logs: ## Tail logs
 	$(COMPOSE) logs -f --tail=100
 
-migrate: ## Apply migrations (owner role) and grant runtime privileges
+migrate: ## Apply migrations (owner role), grant runtime privileges, sync CMS locales/site
 	$(MANAGE) python manage.py migrate --noinput
+	$(MANAGE) python manage.py cms_bootstrap
 
 makemigrations: ## Create new migrations
 	$(MANAGE) python manage.py makemigrations

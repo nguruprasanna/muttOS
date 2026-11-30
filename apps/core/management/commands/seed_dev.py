@@ -14,7 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.cms.permissions import sync_all_cms_groups
-from apps.cms.provisioning import provision_tenant_cms
+from apps.cms.provisioning import ensure_cms_bootstrap, provision_tenant_cms
 from apps.identity import services as membership_services
 from apps.identity.models import User
 from apps.identity.roles import PlatformRole, Role
@@ -86,6 +86,7 @@ class Command(BaseCommand):
             raise CommandError("seed_dev only runs with DEBUG=True (use --force for CI).")
 
         with transaction.atomic():
+            ensure_cms_bootstrap()
             admin = _user(
                 f"platform-admin@{DOMAIN}",
                 "Platform Admin (sample)",

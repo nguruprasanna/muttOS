@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .context import CrossTenantWriteError, TenantContextMissing, get_current_tenant
-from .validators import validate_tenant_slug
+from .validators import validate_language, validate_tenant_slug
 
 
 class TenantStatus(models.TextChoices):
@@ -44,7 +44,7 @@ class Tenant(models.Model):
     locality = models.CharField(max_length=120)
     state = models.CharField(max_length=80)
     country = models.CharField(max_length=2, default="IN")
-    default_language = models.CharField(max_length=10, default="en")
+    default_language = models.CharField(max_length=10, default="en", validators=[validate_language])
     timezone = models.CharField(max_length=64, default="Asia/Kolkata")
     status_reason = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
