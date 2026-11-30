@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "console/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "Record a new mutt" %}{% endblock %}
-{% block content %}
+{% block content %}{% with nav="field" %}
   <h1>{% translate "Record a new mutt" %}</h1>
   <form method="post" class="form" novalidate>
     {% csrf_token %}
@@ -11,4 +11,4 @@
     <button type="submit" class="button button--primary button--block">{% translate "Save mutt" %}</button>
   </form>
   <script src="{% static 'js/field-location.js' %}" defer></script>
-{% endblock %}
+{% endwith %}{% endblock %}

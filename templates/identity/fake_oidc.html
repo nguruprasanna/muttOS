@@ -1,0 +1,12 @@
+{% extends "identity/_auth_base.html" %}
+{% block title %}Simulated {{ provider.label }}{% endblock %}
+{% block box %}
+  <h2>🧪 Simulated {{ provider.label }} sign-in</h2>
+  <div class="alert alert--notice">Development only – stands in for {{ provider.label }}'s sign-in page. No real account is used.</div>
+  <form method="post" class="form">{% csrf_token %}
+    <div class="field"><label for="email">{{ provider.label }} account email</label><input id="email" name="email" type="email" value="platform-admin@example.test" required></div>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" value="Platform Admin"></div>
+    <div class="field"><label for="verified">Email verified by {{ provider.label }}?</label><select id="verified" name="verified"><option value="yes">Yes</option><option value="no">No</option></select></div>
+    <button class="btn btn--primary" type="submit">Continue</button>
+  </form>
+{% endblock %}

@@ -37,6 +37,26 @@
 | Production refuses `GOOGLE_DRIVE_MODE=fake`, a missing OAuth client, or a missing encryption key | `config/settings/prod.py` |
 | Logs carry identifiers only (request/tenant/user/job id) | `apps/core/logging.py` |
 
+## Added in Release 1
+
+- **Sign in with Google / Microsoft** (`apps/identity/social.py`): OpenID Connect
+  authorization code flow with PKCE (S256), single-use `state` bound to the session
+  (10 minutes) and a `nonce`. The ID token comes directly from the provider's token
+  endpoint over TLS; `iss`, `aud`, `exp` and `nonce` are still checked.
+- Accounts are keyed by `(provider, subject)` in `SocialIdentity`. An existing account
+  is linked by email **only** when the provider vouches for the email: Google
+  `email_verified`; Microsoft personal accounts (consumer tenant) or the `xms_edov`
+  claim for work accounts. This blocks the "nOAuth" takeover pattern. Otherwise the
+  person is told to use an email code.
+- `SOCIAL_LOGIN_MODE=fake` runs a local simulated provider; production refuses it.
+- **AI Studio privacy:** only public facts (name, place, public address and phone, the
+  team's brief) are sent to the AI. No member, devotee, evidence or financial data.
+  The AI may not invent ritual, tax, 80G/FCRA or legal claims; facts it is unsure of are
+  returned as "facts to confirm" for the team.
+- Studio previews are frameable only by the same origin (`frame-ancestors 'self'`).
+  Applying a design requires the platform `USE_STUDIO` capability and is audited
+  (`studio.applied`).
+
 ## Rules for future phases
 
 - Authorize on **every object lookup**: fetch through the tenant-scoped manager. Never

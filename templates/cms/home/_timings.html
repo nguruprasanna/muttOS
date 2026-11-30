@@ -1,6 +1,0 @@
-{% load i18n wagtailcore_tags %}{% if page.timings %}
-  <section aria-labelledby="timings-h">
-    <h2 id="timings-h">🕰️ {% translate "Timings" %}</h2>
-    <ul class="list">{% for block in page.timings %}{% include_block block %}{% endfor %}</ul>
-  </section>
-{% endif %}

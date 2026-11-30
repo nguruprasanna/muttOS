@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "console/base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Verification queue" %}{% endblock %}
-{% block content %}
+{% block content %}{% with nav="verify" %}
   <h1>🛡️ {% translate "Verification queue" %}</h1>
   <table class="table">
     <thead><tr><th>{% translate "Mutt" %}</th><th>{% translate "Place" %}</th><th>{% translate "Status" %}</th><th>{% translate "Since" %}</th></tr></thead>
@@ -15,4 +15,4 @@
   </table>
   <h2>{% translate "Recently changed" %}</h2>
   <ul class="list">{% for t in recent %}<li><a href="{% url 'onboarding:review_detail' t.pk %}">{{ t.name }}</a> <span class="badge">{{ t.get_status_display }}</span></li>{% endfor %}</ul>
-{% endblock %}
+{% endwith %}{% endblock %}

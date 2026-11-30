@@ -138,3 +138,24 @@ class TenantMembership(TenantOwnedModel):
 
     def __str__(self) -> str:
         return f"{self.user} – {self.get_role_display()}"
+
+
+class SocialIdentity(models.Model):
+    """A Google / Microsoft account linked to a user, keyed by the provider's subject."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="social_identities")
+    provider = models.CharField(max_length=16)
+    subject = models.CharField(max_length=255)
+    email = models.EmailField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "subject"], name="one_user_per_social_subject"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.provider}:{self.email or self.subject}"

@@ -41,7 +41,7 @@ def otp_login(live_server: Any) -> Any:
     def login(page: Any, email: str) -> None:
         page.goto(f"{live_server.url}/accounts/login/")
         page.get_by_label("Email address").fill(email)
-        page.get_by_role("button", name="Send code").click()
+        page.get_by_role("button", name="Email me a code").click()
         page.wait_for_url("**/accounts/login/verify/")
         code = MockOTPProvider.outbox[-1][1]
         page.get_by_label("6-digit code").fill(code)

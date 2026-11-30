@@ -1,12 +1,9 @@
-{% extends "cms/base_page.html" %}
-{% load i18n wagtailimages_tags %}
-{% block page_content %}
-  <article>
-    <h1>{{ page.title }}</h1>
-    <p class="big">📅 <time datetime="{{ page.start|date:'c' }}">{{ page.start|date:"l, j F Y · g:i A" }}</time>{% if page.end %} – <time datetime="{{ page.end|date:'c' }}">{{ page.end|date:"g:i A" }}</time>{% endif %}</p>
-    {% if page.location %}<p>📍 {{ page.location }}</p>{% endif %}
-    {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
-    {% if page.image %}<div class="hero">{% image page.image width-1200 class="hero__img" %}</div>{% endif %}
-    {% include "cms/includes/body.html" with body=page.body %}
-  </article>
-{% endblock %}
+{% extends "sites/page.html" %}
+{% load wagtailimages_tags %}
+{% block eyebrow %}<p class="s-eyebrow">{{ page.start|date:"l, j F Y · g:i A" }}{% if page.end %} – {{ page.end|date:"g:i A" }}{% endif %}</p>{% endblock %}
+{% block subhead %}{% if page.location %}<p class="s-lead s-lead--center">📍 {{ page.location }}</p>{% endif %}{% endblock %}
+{% block page_content %}<article class="s-body">
+  {% if page.summary %}<p><strong>{{ page.summary }}</strong></p>{% endif %}
+  {% if page.image %}<figure>{% image page.image width-1200 %}</figure>{% endif %}
+  {% include "cms/includes/body.html" with body=page.body %}
+</article>{% endblock %}

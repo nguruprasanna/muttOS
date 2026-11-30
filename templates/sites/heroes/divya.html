@@ -1,0 +1,13 @@
+<section class="s-hero hero-divya">
+  <div class="wrap">
+    <div class="hero-divya__frame">
+      <span class="orn orn--mandala" aria-hidden="true"></span>
+      {% if site.hero.image %}<img class="hero-divya__photo" src="{{ site.hero.portrait|default:site.hero.image }}" alt="{{ site.hero.alt }}">{% else %}<div class="hero-divya__nophoto"><span class="orn orn--deepa" aria-hidden="true"></span></div>{% endif %}
+    </div>
+    <p class="s-eyebrow">{{ site.place }}</p>
+    <h1 class="s-heading">{{ site.hero.headline }}</h1>
+    {% if site.hero.subheadline %}<p class="s-lead">{{ site.hero.subheadline }}</p>{% endif %}
+    {% include "sites/partials/day.html" %}
+    {% include "sites/partials/actions.html" %}
+  </div>
+</section>

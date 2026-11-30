@@ -1,0 +1,20 @@
+{% extends "console/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Team" %}{% endblock %}
+{% block content %}
+  <div class="topbar"><div><h1>{% translate "Team" %}</h1><p>{% translate "People who run the platform. They sign in with Google, Microsoft or an email code." %}</p></div></div>
+  <div class="grid grid--2">
+    <div class="panel"><div class="panel__head"><h2>{% translate "Members" %}</h2></div>
+      <table class="table"><tbody>{% for m in members %}
+        <tr><td><b>{{ m.get_full_name|default:m.email }}</b><br><small class="u-muted">{{ m.email }}</small></td>
+          <td><span class="chip {% if m.platform_role == 'PLATFORM_ADMIN' %}chip--ai{% endif %}">{{ m.get_platform_role_display }}</span></td>
+          <td>{% if m.pk != user.pk %}<form method="post">{% csrf_token %}<button class="btn btn--sm btn--ghost" name="remove" value="{{ m.pk }}">{% translate "Remove" %}</button></form>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    <div class="panel"><div class="panel__head"><h2>{% translate "Add someone" %}</h2></div>
+      <form method="post" class="panel__body form" novalidate>{% csrf_token %}
+        {% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}
+        <button class="btn btn--primary" type="submit">{% translate "Save" %}</button>
+        <p class="u-hint">{% translate "Platform team: add mutts and design websites. Administrator: everything, including verification, plans and team." %}</p>
+      </form></div>
+  </div>
+{% endblock %}

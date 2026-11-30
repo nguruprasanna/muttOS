@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.documents",
     "apps.plans",
+    "apps.studio",
 ]
 
 MIDDLEWARE = [
@@ -230,6 +231,26 @@ MALWARE_SCANNER = env("MALWARE_SCANNER", "noop")
 # --- Secrets at rest ------------------------------------------------------------------
 # Comma-separated Fernet keys, newest first (rotation). `make bootstrap` generates one.
 FIELD_ENCRYPTION_KEYS = env("FIELD_ENCRYPTION_KEYS", "")
+
+# --- AI Website Studio -----------------------------------------------------------------
+# "starter" (offline drafts, no API calls) or "claude" (needs ANTHROPIC_API_KEY or an
+# `ant auth login` profile). Only public website facts are ever sent to the AI.
+STUDIO_AI_ENGINE = env("STUDIO_AI_ENGINE", "starter")
+STUDIO_AI_MODEL = env("STUDIO_AI_MODEL", "claude-opus-5-5")
+STUDIO_AI_EFFORT = env("STUDIO_AI_EFFORT", "medium")
+# Sign in with Google / Microsoft: "fake" (local simulation), "live" or "disabled".
+SOCIAL_LOGIN_MODE = env("SOCIAL_LOGIN_MODE", "fake")
+GOOGLE_LOGIN_CLIENT_ID = env(
+    "GOOGLE_LOGIN_CLIENT_ID", env("GOOGLE_OAUTH_CLIENT_ID", "fake-client-id")
+)
+GOOGLE_LOGIN_CLIENT_SECRET = env(
+    "GOOGLE_LOGIN_CLIENT_SECRET", env("GOOGLE_OAUTH_CLIENT_SECRET", "")
+)
+MICROSOFT_LOGIN_CLIENT_ID = env("MICROSOFT_LOGIN_CLIENT_ID", "fake-microsoft-client-id")
+MICROSOFT_LOGIN_CLIENT_SECRET = env("MICROSOFT_LOGIN_CLIENT_SECRET", "")
+# Mutt self-registration (/register/) – off until the platform rolls it out.
+SELF_REGISTRATION_ENABLED = env_bool("SELF_REGISTRATION_ENABLED", False)
+PLATFORM_CONTACT_EMAIL = env("PLATFORM_CONTACT_EMAIL", "team@example.test")
 
 # --- Platform storage ------------------------------------------------------------------
 # "local" (disk, dev) or "s3" (any S3-compatible object store, production).

@@ -1,0 +1,10 @@
+<section class="s-hero hero-utsava">
+  {% if site.hero.image %}<img class="hero-utsava__img" src="{{ site.hero.image }}" alt="{{ site.hero.alt }}">{% else %}<div class="hero-utsava__pattern" aria-hidden="true"></div>{% endif %}
+  <div class="wrap"><div class="hero-utsava__content">
+    <p class="s-eyebrow">{{ site.place }}</p>
+    <h1 class="s-heading">{{ site.hero.headline }}</h1>
+    {% if site.hero.subheadline %}<p class="s-lead">{{ site.hero.subheadline }}</p>{% endif %}
+    {% include "sites/partials/day.html" %}
+    {% include "sites/partials/actions.html" with ghost="s-btn--light" %}
+  </div></div>
+</section>

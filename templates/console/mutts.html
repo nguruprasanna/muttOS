@@ -1,0 +1,13 @@
+{% extends "console/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Mutts" %}{% endblock %}
+{% block content %}
+  <div class="topbar"><div><h1>{% translate "Mutts & websites" %}</h1><p>{% translate "Open a mutt to design its website with AI." %}</p></div>
+    {% if "platform.add_tenants" in platform_caps %}<a class="btn btn--primary" href="{% url 'studio:mutt_new' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "Add a mutt" %}</a>{% endif %}</div>
+  <form method="get" class="row u-mb">
+    <div class="field"><input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Search by name or place' %}" aria-label="{% translate 'Search' %}"></div>
+    <div class="field"><select name="status" aria-label="{% translate 'Status' %}"><option value="">{% translate "All statuses" %}</option>{% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <button class="btn">{% translate "Filter" %}</button>
+  </form>
+  {% if cards %}<div class="mutts">{% for c in cards %}{% include "console/_mutt_card.html" %}{% endfor %}</div>{% else %}<div class="panel empty">{% translate "No mutts match." %}</div>{% endif %}
+{% endblock %}

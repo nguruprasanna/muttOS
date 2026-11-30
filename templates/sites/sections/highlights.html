@@ -1,0 +1,10 @@
+{% load i18n %}{% if site.highlights %}<section class="s-section">
+  <div class="wrap">
+    {% translate "At the mutt" as t %}{% include "sites/sections/_head.html" with title=site.welcome.title|default:t eyebrow="" %}
+    {% if site.welcome.text %}<p class="s-lead s-lead--intro">{{ site.welcome.text }}</p>{% endif %}
+    <div class="s-cards">{% for h in site.highlights %}
+      <article class="s-card">{% if h.icon %}<div class="s-card__icon" aria-hidden="true">{{ h.icon }}</div>{% endif %}
+        <h3>{% if h.url %}<a href="{{ h.url }}">{{ h.title }}</a>{% else %}{{ h.title }}{% endif %}</h3>{% if h.text %}<p>{{ h.text }}</p>{% endif %}</article>
+    {% endfor %}</div>
+  </div>
+</section>{% endif %}

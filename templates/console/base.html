@@ -1,0 +1,36 @@
+{% load static i18n %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% translate "Studio" %}{% endblock %} · {{ PLATFORM_NAME }}</title>
+  <link rel="stylesheet" href="{% static 'css/console.css' %}">
+</head>
+<body class="console">
+<div class="shell">
+  <aside class="side">
+    <a class="side__brand" href="{% url 'studio:dashboard' %}"><span class="side__mark"><span></span></span><span><b>{{ PLATFORM_NAME }}</b><small>{% translate "Platform studio" %}</small></span></a>
+    <nav aria-label="{% translate 'Platform' %}">
+      <a href="{% url 'studio:dashboard' %}" {% if nav == "dashboard" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#home"/></svg>{% translate "Overview" %}</a>
+      <a href="{% url 'studio:mutts' %}" {% if nav == "mutts" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#temple"/></svg>{% translate "Mutts & websites" %}</a>
+      {% if "platform.add_tenants" in platform_caps %}<a href="{% url 'studio:mutt_new' %}" {% if nav == "new" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "Add a mutt" %}</a>{% endif %}
+      <div class="side__label">{% translate "Operations" %}</div>
+      {% if "platform.verify_tenants" in platform_caps %}<a href="{% url 'onboarding:review_list' %}" {% if nav == "verify" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#shield"/></svg>{% translate "Verification" %}</a>{% endif %}
+      {% if "platform.manage_plans" in platform_caps %}<a href="{% url 'plans:list' %}" {% if nav == "plans" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#card"/></svg>{% translate "Plans" %}</a>{% endif %}
+      {% if "platform.field_onboard" in platform_caps %}<a href="{% url 'onboarding:field_home' %}" {% if nav == "field" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#globe"/></svg>{% translate "Field visits" %}</a>{% endif %}
+      {% if "platform.manage_team" in platform_caps %}<a href="{% url 'studio:team' %}" {% if nav == "team" %}aria-current="page"{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#users"/></svg>{% translate "Team" %}</a>{% endif %}
+      <a href="{% url 'home' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "Public network site" %}</a>
+    </nav>
+    <div class="side__user">
+      <span class="avatar">{{ user.get_full_name|default:user.email|slice:":1"|upper }}</span>
+      <span><b>{{ user.get_full_name|default:user.email|truncatechars:22 }}</b><small>{{ user.get_platform_role_display|default:"" }}</small></span>
+      <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}<button type="submit" title="{% translate 'Sign out' %}" aria-label="{% translate 'Sign out' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#logout"/></svg></button></form>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    {% for message in messages %}<div class="alert {% if message.tags == 'error' %}alert--error{% else %}alert--success{% endif %}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

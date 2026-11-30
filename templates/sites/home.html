@@ -1,0 +1,8 @@
+{% extends "sites/base.html" %}
+{% load wagtailcore_tags %}
+{% block main %}
+  {% with "sites/heroes/"|add:site.template|add:".html" as hero %}{% include hero %}{% endwith %}
+  {% if site.announcement_html %}<div class="s-announce"><div class="wrap s-announce__inner"><span aria-hidden="true">📢</span><div>{{ site.announcement_html|richtext }}</div></div></div>{% endif %}
+  {% for section in site.sections %}{% with "sites/sections/"|add:section|add:".html" as tpl %}{% include tpl %}{% endwith %}{% endfor %}
+  {% if site.body %}<section class="s-section"><div class="wrap s-body">{% include "cms/includes/body.html" with body=site.body %}</div></section>{% endif %}
+{% endblock %}

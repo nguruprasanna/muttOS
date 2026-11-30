@@ -25,6 +25,7 @@ urlpatterns = [
     path("", include("apps.onboarding.urls")),
     path("", include("apps.integrations.urls")),
     path("", include("apps.plans.urls")),
+    path("", include("apps.studio.urls")),
     path(settings.ADMIN_URL, admin.site.urls),
     path(settings.CMS_ADMIN_PATH, include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),

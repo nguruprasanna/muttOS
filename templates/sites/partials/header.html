@@ -1,0 +1,14 @@
+{% load i18n %}<header class="s-header">
+  <div class="wrap s-header__inner">
+    <a class="s-brand" href="{{ site.home_url|default:'#' }}">
+      <span class="s-brand__mark orn orn--mandala" aria-hidden="true"></span>
+      <span><span class="s-brand__name">{{ site.name }}</span><span class="s-brand__place">{{ site.place }}</span></span>
+    </a>
+    <nav id="site-nav" class="s-nav" aria-label="{% translate 'Main' %}">
+      <a href="{{ site.home_url|default:'#' }}" {% if is_home %}aria-current="page"{% endif %}>{% translate "Home" context "mutt website menu" %}</a>
+      {% for item in site.menu %}<a href="{{ item.url }}" {% if item.current %}aria-current="page"{% endif %}>{{ item.title }}</a>{% endfor %}
+      {% if site.languages %}<span class="s-lang" aria-label="{% translate 'Language' %}">{% for l in site.languages %}{% if l.current %}<strong lang="{{ l.code }}">{{ l.name }}</strong>{% else %}<a href="{{ l.url }}" lang="{{ l.code }}" hreflang="{{ l.code }}">{{ l.name }}</a>{% endif %}{% endfor %}</span>{% endif %}
+    </nav>
+    <button class="s-menu-toggle" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" aria-label="{% translate 'Menu' %}">☰</button>
+  </div>
+</header>

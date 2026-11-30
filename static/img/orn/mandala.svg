@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-100 -100 200 200">
+  <defs>
+    <path id="p1" d="M0-96 C10-80 10-64 0-52 C-10-64 -10-80 0-96Z"/>
+    <path id="p2" d="M0-76 C14-62 14-46 0-34 C-14-46 -14-62 0-76Z" fill="none" stroke="#000" stroke-width="2.2"/>
+    <path id="p3" d="M0-50 C8-42 8-32 0-24 C-8-32 -8-42 0-50Z"/>
+    <circle id="d" cx="0" cy="-60" r="2.6"/>
+  </defs>
+  <g fill="#000">
+    <g id="r16"><use xlink:href="#p1"/><use xlink:href="#p1" transform="rotate(22.5)"/></g>
+    <use xlink:href="#r16" transform="rotate(45)"/><use xlink:href="#r16" transform="rotate(90)"/>
+    <use xlink:href="#r16" transform="rotate(135)"/><use xlink:href="#r16" transform="rotate(180)"/>
+    <use xlink:href="#r16" transform="rotate(225)"/><use xlink:href="#r16" transform="rotate(270)"/>
+    <use xlink:href="#r16" transform="rotate(315)"/>
+    <g id="r12"><use xlink:href="#p2"/><use xlink:href="#p2" transform="rotate(30)"/><use xlink:href="#p2" transform="rotate(60)"/></g>
+    <use xlink:href="#r12" transform="rotate(90)"/><use xlink:href="#r12" transform="rotate(180)"/><use xlink:href="#r12" transform="rotate(270)"/>
+    <g id="r8"><use xlink:href="#p3"/><use xlink:href="#p3" transform="rotate(45)"/></g>
+    <use xlink:href="#r8" transform="rotate(90)"/><use xlink:href="#r8" transform="rotate(180)"/><use xlink:href="#r8" transform="rotate(270)"/>
+    <g id="dots"><use xlink:href="#d" transform="rotate(15)"/><use xlink:href="#d" transform="rotate(45)"/><use xlink:href="#d" transform="rotate(75)"/></g>
+    <use xlink:href="#dots" transform="rotate(90)"/><use xlink:href="#dots" transform="rotate(180)"/><use xlink:href="#dots" transform="rotate(270)"/>
+    <circle r="88" fill="none" stroke="#000" stroke-width="1.2"/>
+    <circle r="40" fill="none" stroke="#000" stroke-width="1.6"/>
+    <circle r="18" fill="none" stroke="#000" stroke-width="2"/>
+    <circle r="7"/>
+  </g>
+</svg>

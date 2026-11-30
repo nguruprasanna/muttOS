@@ -1,0 +1,13 @@
+{% extends "console/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Add a mutt" %}{% endblock %}
+{% block content %}
+  <div class="topbar"><div><div class="crumbs"><a href="{% url 'studio:mutts' %}">{% translate "Mutts" %}</a> /</div><h1>{% translate "Add a mutt" %}</h1>
+    <p>{% translate "A website is created straight away, and the AI designs four options from what you tell it." %}</p></div></div>
+  <form method="post" class="panel panel__body form form--2" novalidate>{% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert--error field--full">{{ error }}</div>{% endfor %}
+    {% for f in form %}<div class="field {% if f.name == 'brief' or f.name == 'address' %}field--full{% endif %}">
+      <label for="{{ f.id_for_label }}">{% if f.name == 'brief' %}✨ {% endif %}{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="help">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endfor %}
+    <div class="field--full row"><button class="btn btn--ai" type="submit"><svg class="icon"><use href="{% static 'img/icons.svg' %}#sparkles"/></svg>{% translate "Create and design with AI" %}</button></div>
+  </form>
+{% endblock %}

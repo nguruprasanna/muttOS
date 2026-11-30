@@ -1,0 +1,15 @@
+{% load i18n %}<footer class="s-footer">
+  <div class="wrap">
+    <div class="s-footer__grid">
+      <div><h2>{{ site.name }}</h2><p>{{ site.tagline|default:site.place }}</p></div>
+      <div><h2>{% translate "Visit" %}</h2>
+        {% if site.visit.address %}<p>{{ site.visit.address|linebreaksbr }}</p>{% else %}<p>{{ site.place }}</p>{% endif %}
+        {% if site.visit.phone %}<p>📞 <a href="tel:{{ site.visit.phone }}">{{ site.visit.phone }}</a></p>{% endif %}
+      </div>
+      <div><h2>{% translate "Explore" %}</h2>
+        {% for item in site.menu %}<p><a href="{{ item.url }}">{{ item.title }}</a></p>{% endfor %}
+      </div>
+    </div>
+    <div class="s-footer__base"><span>© {% now "Y" %} {{ site.name }}</span><span>{% blocktranslate %}Website by {{ PLATFORM_NAME }}{% endblocktranslate %}</span></div>
+  </div>
+</footer>

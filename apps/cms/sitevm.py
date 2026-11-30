@@ -1,0 +1,269 @@
+"""The site view-model: one plain description of a mutt's website.
+
+Public templates (templates/sites/) render ONLY from this structure. It is built either
+  * from the live Wagtail pages  (build_from_home) – what visitors see, or
+  * from an AI Studio option     (build_from_spec) – previews before anything is saved.
+So a preview is pixel-identical to what "Apply" will publish.
+"""
+
+from __future__ import annotations
+
+from datetime import date, time
+from typing import Any
+
+from django.conf import settings
+from django.utils import timezone
+
+from .models import (
+    DEFAULT_SECTIONS,
+    SECTION_CHOICES,
+    BlogIndexPage,
+    BlogPage,
+    EventIndexPage,
+    EventPage,
+    GalleryImage,
+    GalleryPage,
+    Palette,
+    SiteTemplate,
+    TenantHomePage,
+)
+
+LANGUAGE_NAMES = dict(settings.LANGUAGES)
+
+
+def _rendition(image: Any, spec: str) -> str | None:
+    if image is None:
+        return None
+    try:
+        return str(image.get_rendition(spec).url)
+    except Exception:  # missing file on disk etc. – degrade to no photo, never 500
+        return None
+
+
+def _sections(order: list[str] | None) -> list[str]:
+    chosen = [s for s in (order or []) if s in SECTION_CHOICES]
+    return chosen or list(DEFAULT_SECTIONS)
+
+
+def _parse_time(value: Any) -> Any:
+    if isinstance(value, time) or not value:
+        return value
+    try:
+        hours, minutes = str(value).split(":")[:2]
+        return time(int(hours), int(minutes))
+    except (ValueError, TypeError):
+        return str(value)
+
+
+def _parse_date(value: Any) -> date | None:
+    if isinstance(value, date) or not value:
+        return value or None
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def _live_collections(home: TenantHomePage, request: Any, current: Any = None) -> dict[str, Any]:
+    """Things that always come from the real site: menu, events, news, photos."""
+    menu = [
+        {
+            "title": p.title,
+            "url": p.get_url(request),
+            "current": current is not None and current.pk == p.pk,
+        }
+        for p in home.get_children().live().in_menu().specific()
+    ]
+    events = [
+        {
+            "title": e.title,
+            "start": e.start,
+            "location": e.location,
+            "summary": e.summary,
+            "url": e.get_url(request),
+        }
+        for e in EventPage.objects.live()
+        .descendant_of(home)
+        .filter(start__gte=timezone.now())
+        .order_by("start")[:4]
+    ]
+    news = [
+        {
+            "title": n.title,
+            "date": n.date,
+            "summary": n.intro,
+            "image": _rendition(n.feed_image, "fill-640x400"),
+            "url": n.get_url(request),
+        }
+        for n in BlogPage.objects.live()
+        .descendant_of(home)
+        .select_related("feed_image")
+        .order_by("-date", "-first_published_at")[:3]
+    ]
+    gallery = [
+        {"url": _rendition(g.image, "fill-800x600"), "alt": g.caption or g.image.title}
+        for g in GalleryImage.objects.filter(
+            page__in=GalleryPage.objects.live().descendant_of(home)
+        )
+        .select_related("image")
+        .order_by("-id")[:8]
+    ]
+    gallery = [g for g in gallery if g["url"]]
+
+    def first_url(model: Any) -> str | None:
+        page = model.objects.live().child_of(home).first()
+        return page.get_url(request) if page else None
+
+    languages = [
+        {
+            "code": t.locale.language_code,
+            "name": LANGUAGE_NAMES.get(t.locale.language_code, ""),
+            "url": t.get_url(request),
+            "current": t.pk == home.pk,
+        }
+        for t in home.get_translations(inclusive=True).live().select_related("locale")
+    ]
+    return {
+        "menu": menu,
+        "events": events,
+        "news": news,
+        "gallery": gallery,
+        "events_url": first_url(EventIndexPage),
+        "news_url": first_url(BlogIndexPage),
+        "gallery_url": first_url(GalleryPage),
+        "home_url": home.get_url(request),
+        "languages": languages if len(languages) > 1 else [],
+    }
+
+
+def build_from_home(home: TenantHomePage, request: Any, current: Any = None) -> dict[str, Any]:
+    tenant = home.tenant
+    highlights = [
+        {
+            "icon": b.value.get("icon", ""),
+            "title": b.value.get("title", ""),
+            "text": b.value.get("text", ""),
+            "url": b.value["link"].url if b.value.get("link") else None,
+        }
+        for b in home.highlights
+    ]
+    timings = [
+        {
+            "label": b.value["label"],
+            "opens": b.value["opens"],
+            "closes": b.value["closes"],
+            "note": b.value.get("note", ""),
+        }
+        for b in home.timings
+    ]
+    vm = {
+        "name": home.title,
+        "place": f"{tenant.locality}, {tenant.state}",
+        "template": (home.site_template or SiteTemplate.DIVYA).lower(),
+        "palette": (home.palette or Palette.SAFFRON).lower(),
+        "lang": home.locale.language_code,
+        "tagline": home.tagline,
+        "hero": {
+            "headline": home.hero_headline or home.title,
+            "subheadline": home.hero_subheadline or home.tagline,
+            "image": _rendition(home.hero_image, "fill-1800x1000"),
+            "portrait": _rendition(home.hero_image, "fill-900x1100"),
+            "alt": home.hero_image.title if home.hero_image else "",
+        },
+        "welcome": {"title": home.welcome_title, "text": home.welcome_text},
+        "important_day": (
+            {"title": home.important_day_title, "date": home.important_day_date}
+            if home.important_day_title
+            else None
+        ),
+        "announcement_html": str(home.announcement or ""),
+        "highlights": highlights,
+        "about": {"text": home.about_summary},
+        "timings": timings,
+        "visit": {
+            "address": home.address,
+            "phone": home.phone,
+            "email": home.email,
+            "map_url": home.map_url,
+        },
+        "cta": (
+            {
+                "title": home.cta_title,
+                "text": home.cta_text,
+                "label": home.cta_label or home.cta_title,
+                "url": home.cta_page.url if home.cta_page else None,
+            }
+            if home.cta_title
+            else None
+        ),
+        "sections": _sections(home.section_order),
+        "body": home.body,
+        "preview": getattr(request, "tenant_preview", False),
+        "studio_preview": False,
+    }
+    vm.update(_live_collections(home, request, current))
+    if vm["cta"] and not vm["cta"]["url"]:
+        vm["cta"]["url"] = vm["events_url"]
+    return vm
+
+
+def build_from_spec(
+    home: TenantHomePage, request: Any, content: dict[str, Any], option: dict[str, Any]
+) -> dict[str, Any]:
+    """Preview an AI option: the real site's photos/events/news + the proposed words,
+    template, palette and section order. Nothing is written to the database."""
+    vm = build_from_home(home, request)
+    important = (content.get("important_days") or [None])[0]
+    vm.update(
+        {
+            "template": str(option.get("template", "DIVYA")).lower(),
+            "palette": str(option.get("palette", "SAFFRON")).lower(),
+            "tagline": content.get("tagline") or vm["tagline"],
+            "welcome": {
+                "title": content.get("welcome_title", ""),
+                "text": content.get("welcome_text", ""),
+            },
+            "about": {"text": "\n\n".join(content.get("about_paragraphs") or [])},
+            "highlights": [
+                {
+                    "icon": h.get("icon", ""),
+                    "title": h.get("title", ""),
+                    "text": h.get("text", ""),
+                    "url": None,
+                }
+                for h in content.get("highlights") or []
+            ],
+            "sections": _sections(option.get("section_order")),
+            "studio_preview": True,
+            "preview": True,
+        }
+    )
+    vm["hero"] = {
+        **vm["hero"],
+        "headline": option.get("headline") or vm["name"],
+        "subheadline": option.get("subheadline") or vm["tagline"],
+    }
+    if important and important.get("title"):
+        vm["important_day"] = {
+            "title": important["title"],
+            "date": _parse_date(important.get("date")),
+        }
+    if content.get("timings"):
+        vm["timings"] = [
+            {
+                "label": t.get("label", ""),
+                "opens": _parse_time(t.get("opens")),
+                "closes": _parse_time(t.get("closes")),
+                "note": t.get("note", ""),
+            }
+            for t in content["timings"]
+        ]
+    if content.get("cta_title"):
+        vm["cta"] = {
+            "title": content["cta_title"],
+            "text": content.get("cta_text", ""),
+            "label": content.get("cta_label") or content["cta_title"],
+            "url": vm["events_url"],
+        }
+    vm["body"] = None
+    return vm

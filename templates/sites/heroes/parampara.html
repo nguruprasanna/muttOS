@@ -1,0 +1,11 @@
+<section class="s-hero hero-parampara">
+  <span class="orn orn--gopuram hero-parampara__gopuram" aria-hidden="true"></span>
+  <div class="wrap hero-parampara__inner">
+    <p class="s-eyebrow">{{ site.place }}</p>
+    <h1 class="s-heading">{{ site.hero.headline }}</h1>
+    {% if site.hero.subheadline %}<p class="s-lead">{{ site.hero.subheadline }}</p>{% endif %}
+    {% include "sites/partials/day.html" %}
+    {% include "sites/partials/actions.html" %}
+    <div class="hero-parampara__arch">{% if site.hero.image %}<img src="{{ site.hero.portrait|default:site.hero.image }}" alt="{{ site.hero.alt }}">{% else %}<span class="orn orn--deepa" aria-hidden="true"></span>{% endif %}</div>
+  </div>
+</section>

@@ -1,0 +1,9 @@
+{% load i18n %}{% if site.news %}<section class="s-section">
+  <div class="wrap">
+    {% translate "News" as t %}{% include "sites/sections/_head.html" with title=t eyebrow="" %}
+    <div class="s-news">{% for n in site.news %}
+      <a class="s-post" href="{{ n.url }}">{% if n.image %}<img src="{{ n.image }}" alt="">{% else %}<span class="s-post__art"><span class="orn orn--mandala" aria-hidden="true"></span></span>{% endif %}
+        <span class="s-post__body"><small>{{ n.date|date:"j F Y" }}</small><h3>{{ n.title }}</h3>{% if n.summary %}<p>{{ n.summary }}</p>{% endif %}</span></a>
+    {% endfor %}</div>
+  </div>
+</section>{% endif %}

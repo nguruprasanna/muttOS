@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "console/base.html" %}
 {% load i18n tenant_urls %}
 {% block title %}{% translate "Review" %} · {{ t.name }}{% endblock %}
-{% block content %}
+{% block content %}{% with nav="verify" %}
   <p><a href="{% url 'onboarding:review_list' %}">← {% translate "Verification queue" %}</a></p>
   <h1>{{ t.name }}</h1>
   <p class="lead">📍 {{ t.locality }}, {{ t.state }} · <span class="badge">{{ t.get_status_display }}</span> · <span class="badge">{{ t.get_publication_status_display }}</span></p>
@@ -77,4 +77,4 @@
       </form>
     </section>
   {% endif %}
-{% endblock %}
+{% endwith %}{% endblock %}

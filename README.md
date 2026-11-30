@@ -6,11 +6,11 @@ administration. The first community network is **Sri Rayaru Mutt Network**
 (`srirayaru.com/{location}`). The core stays generic: rituals, calendars, seva
 rules, tax status and governance are tenant configuration, never hard-coded.
 
-> **Status: Phase C (storage) complete.** Mutts register themselves or through a field
-> volunteer, get verified, publish a Wagtail website, and keep their files in their own
-> Google Drive or on platform storage.
+> **Status: Release 1 (AI Studio).** The platform team adds a mutt, describes it to the
+> AI, and picks one of four designed websites. Sign in with Google, Microsoft or an
+> email code. Phase D is paused until Release 1 is accepted.
 > Reports: [A](docs/phase-reports/phase-a.md) · [B](docs/phase-reports/phase-b.md) ·
-> [C](docs/phase-reports/phase-c.md).
+> [C](docs/phase-reports/phase-c.md) · [Release 1](docs/phase-reports/release-1.md).
 
 ## Stack
 
@@ -39,11 +39,13 @@ Fictional seed tenants:
 
 Useful places:
 
-- `/register/`: register a mutt (after signing in)
+- **`/studio/`: the platform console and AI Studio** (`platform-admin@example.test` or
+  `team@example.test`). Use **Add a mutt with AI**, describe the mutt, and compare the
+  four designs. See [docs/studio.md](docs/studio.md)
+- `/register/`: self-registration (off by default; `SELF_REGISTRATION_ENABLED`)
 - `/{slug}/manage/`: mutt dashboard, with "Edit website" leading to Wagtail at `/cms/`
-- **See a sample website:** http://localhost:8000/sample-bengaluru/ (Festival design,
-  sample photos). Sign in as its owner, open **Edit website**, then the **Design** tab
-  to try the other templates and colours.
+- **See a sample website:** http://localhost:8000/sample-bengaluru/ (Divya template,
+  sample photos).
 - `/platform/plans/`: storage plans (server storage per plan), as `platform-admin@example.test`
 - `/{slug}/manage/files/` and `/{slug}/manage/integrations/`: Files area and Google
   Drive connection. Locally this is a **simulated** Drive, so no Google account is
@@ -51,7 +53,8 @@ Useful places:
 - `/field/`: field volunteers (`field-volunteer@example.test`)
 - `/platform/verification/`: verification queue (`platform-admin@example.test`)
 
-Sign in at `/accounts/login/` with any seeded **email** address, for example
+Sign in at `/accounts/login/` with **Continue with Google / Microsoft** (simulated
+locally: type any seeded address) or with any seeded **email** address, for example
 `owner@sample-bengaluru.example.test`, `auditor@sample-bengaluru.example.test`,
 `grievance-officer@sample-bengaluru.example.test` or `platform-admin@example.test`.
 The code is emailed to the local **Mailpit inbox at http://localhost:8025**. Nothing
@@ -81,6 +84,7 @@ for using a real (free) SMTP server.
 - [Tenancy and isolation](docs/tenancy.md)
 - [Security](docs/security.md)
 - [Testing](docs/testing.md)
+- [Platform console and AI Studio](docs/studio.md)
 - [Websites (Wagtail)](docs/cms.md)
 - [Files, storage & Google Drive](docs/google-drive.md)
 - [Email and sign-in codes](docs/email.md)

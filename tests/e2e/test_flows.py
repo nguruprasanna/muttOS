@@ -187,3 +187,40 @@ def test_owner_connects_google_drive_and_stores_a_file(
         page.get_by_role("link", name="minutes.pdf").click()
     assert download.value.suggested_filename == "minutes.pdf"
     assert csp == [], csp
+
+
+def test_team_member_builds_a_site_with_the_ai_studio(live_server, browser, settings) -> None:  # type: ignore[no-untyped-def]
+    """Google sign-in → add a mutt → four AI designs → preview → apply → site shows it."""
+    settings.PLATFORM_PUBLIC_URL = live_server.url
+    make_user("builder@team.example.test", platform_role=PlatformRole.PLATFORM_TEAM)
+    page = browser.new_context(viewport={"width": 1440, "height": 1000}).new_page()
+    csp = _watch_csp(page)
+    page.goto(f"{live_server.url}/accounts/login/")
+    page.get_by_role("link", name="Continue with Google").click()
+    page.get_by_label("Google account email").fill("builder@team.example.test")
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(re.compile(r"/studio/$"))
+
+    page.get_by_role("link", name="Add a mutt").first.click()
+    page.get_by_label("Name of the mutt").fill("E2E Studio Mutt")
+    page.get_by_label("Area / town").fill("Basavanagudi")
+    page.get_by_label("Main language of the website").select_option("en")
+    page.get_by_label("Tell the AI about this mutt").fill(
+        "Daily pooja 6:00-11:30 and 5:00-8:30. Annadana on Thursdays. Festive feel."
+    )
+    page.get_by_role("button", name="Create and design with AI").click()
+    expect(page.locator(".option")).to_have_count(4, timeout=30_000)
+    expect(page.get_by_text("Festival joy")).to_be_visible()
+
+    page.get_by_role("button", name="Preview").first.click()
+    frame = page.frame_locator("dialog.viewer iframe")
+    expect(frame.locator("h1")).to_be_visible()
+    page.get_by_role("button", name="Phone").click()
+    page.locator("dialog.viewer").get_by_role("button", name="Use this design").click()
+    expect(page.get_by_text("Design applied")).to_be_visible()
+
+    from apps.cms.models import TenantSite
+
+    home = TenantSite.objects.get(tenant__name="E2E Studio Mutt").home_page.specific
+    assert home.site_template == "UTSAVA" and len(home.timings) == 2
+    assert csp == [], csp

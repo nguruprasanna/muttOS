@@ -1,0 +1,16 @@
+{% load static i18n %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% translate "Sign in" %}{% endblock %} · {{ PLATFORM_NAME }}</title>
+<link rel="stylesheet" href="{% static 'css/console.css' %}"></head>
+<body class="console"><div class="auth">
+  <section class="auth__art" aria-hidden="true">
+    <div class="auth__brand"><span class="side__mark"><span></span></span>{{ PLATFORM_NAME }}</div>
+    <div><h1>{% translate "Every mutt, beautifully online." %}</h1>
+      <p>{% translate "Websites, sevas, festivals and records for mutts – designed with AI, cared for by people." %}</p></div>
+    <div></div>
+  </section>
+  <main class="auth__panel" id="main"><div class="auth__box">
+    {% for message in messages %}<div class="alert {% if message.tags == 'error' %}alert--error{% else %}alert--success{% endif %}" role="status">{{ message }}</div>{% endfor %}
+    {% block box %}{% endblock %}
+  </div></main>
+</div></body></html>

@@ -26,3 +26,6 @@ GOOGLE_DRIVE_MODE = "fake"
 GOOGLE_OAUTH_CLIENT_ID = "test-client-id"
 GOOGLE_OAUTH_CLIENT_SECRET = "test-client-secret"
 PLATFORM_STORAGE = "local"
+SELF_REGISTRATION_ENABLED = True  # flows under test; the off-state has its own test
+STUDIO_AI_ENGINE = "starter"
+SOCIAL_LOGIN_MODE = "fake"

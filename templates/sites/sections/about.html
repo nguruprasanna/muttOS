@@ -1,0 +1,10 @@
+{% load i18n %}{% if site.about.text %}<section class="s-section s-section--tint">
+  <div class="wrap s-about">
+    <div class="s-about__text">
+      <p class="s-eyebrow">{% translate "About" %}</p>
+      <h2 class="s-heading s-heading--section">{{ site.name }}</h2>
+      {{ site.about.text|linebreaks }}
+    </div>
+    <div class="s-about__media">{% with photo=site.gallery.0 %}{% if photo %}<img src="{{ photo.url }}" alt="{{ photo.alt }}">{% else %}<div class="s-about__art"><span class="orn orn--mandala" aria-hidden="true"></span></div>{% endif %}{% endwith %}</div>
+  </div>
+</section>{% endif %}

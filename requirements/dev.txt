@@ -6,6 +6,10 @@ annotated-types==0.8.0
     # via
     #   -c base.txt
     #   pydantic
+anthropic==1.17.0
+    # via
+    #   -c base.txt
+    #   -r base.in
 anyascii==0.3.3
     # via
     #   -c base.txt
@@ -13,7 +17,9 @@ anyascii==0.3.3
 anyio==4.16.0
     # via
     #   -c base.txt
+    #   anthropic
     #   httpx
+    #   httpx2
 asgiref==3.13.0
     # via
     #   -c base.txt
@@ -162,6 +168,10 @@ djangorestframework==3.18.3
     # via
     #   -c base.txt
     #   wagtail
+docstring-parser==0.18.0
+    # via
+    #   -c base.txt
+    #   anthropic
 draftjs-exporter==7.3.1
     # via
     #   -c base.txt
@@ -184,22 +194,36 @@ h11==0.16.0
     # via
     #   -c base.txt
     #   httpcore
+    #   httpcore2
 httpcore==1.0.9
     # via
     #   -c base.txt
     #   httpx
+httpcore2==2.17.0
+    # via
+    #   -c base.txt
+    #   httpx2
 httpx==0.29.0
     # via
     #   -c base.txt
     #   -r base.in
+httpx2==2.17.0
+    # via
+    #   -c base.txt
+    #   anthropic
 idna==3.20
     # via
     #   -c base.txt
     #   anyio
     #   httpx
+    #   httpx2
     #   requests
 iniconfig==2.3.1
     # via pytest
+jiter==0.19.0
+    # via
+    #   -c base.txt
+    #   anthropic
 jmespath==1.1.0
     # via
     #   -c base.txt
@@ -243,6 +267,10 @@ openpyxl==3.1.5
     # via
     #   -c base.txt
     #   wagtail
+opentelemetry-api==1.45.2
+    # via
+    #   -c base.txt
+    #   anthropic
 packageurl-python==0.17.6
     # via cyclonedx-python-lib
 packaging==26.4
@@ -302,6 +330,7 @@ pycparser==3.12
 pydantic==2.14.4
     # via
     #   -c base.txt
+    #   anthropic
     #   django-ninja
     #   wagtail
 pydantic-core==2.50.5
@@ -362,6 +391,10 @@ six==1.17.0
     # via
     #   -c base.txt
     #   python-dateutil
+sniffio==1.3.1
+    # via
+    #   -c base.txt
+    #   anthropic
 sortedcontainers==2.4.0
     # via cyclonedx-python-lib
 soupsieve==4.1.3
@@ -384,11 +417,17 @@ tomli==2.5.0
     # via pip-audit
 tomli-w==1.2.0
     # via pip-audit
+truststore==0.10.5
+    # via
+    #   -c base.txt
+    #   httpcore2
+    #   httpx2
 types-pyyaml==6.0.12.20261122
     # via django-stubs
 typing-extensions==4.16.0
     # via
     #   -c base.txt
+    #   anthropic
     #   anyio
     #   beautifulsoup4
     #   celery-types
@@ -397,7 +436,9 @@ typing-extensions==4.16.0
     #   django-stubs
     #   django-stubs-ext
     #   django-tasks
+    #   httpx2
     #   mypy
+    #   opentelemetry-api
     #   psycopg
     #   pydantic
     #   pydantic-core

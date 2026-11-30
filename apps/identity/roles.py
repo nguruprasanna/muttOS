@@ -24,6 +24,7 @@ class Role(models.TextChoices):
 
 class PlatformRole(models.TextChoices):
     PLATFORM_ADMIN = "PLATFORM_ADMIN", _("Platform administrator")
+    PLATFORM_TEAM = "PLATFORM_TEAM", _("Platform team (website builder)")
     FIELD_VOLUNTEER = "FIELD_VOLUNTEER", _("Field volunteer")
 
 
@@ -66,6 +67,9 @@ class PlatformCapability(models.TextChoices):
     SUSPEND_TENANTS = "platform.suspend_tenants"
     FIELD_ONBOARD = "platform.field_onboard"
     MANAGE_PLANS = "platform.manage_plans"
+    USE_STUDIO = "platform.use_studio"
+    ADD_TENANTS = "platform.add_tenants"
+    MANAGE_TEAM = "platform.manage_team"
 
 
 C = Capability
@@ -130,5 +134,10 @@ SUSPENDED_ALLOWED: frozenset[Capability] = frozenset(
 P = PlatformCapability
 PLATFORM_ROLE_CAPABILITIES: dict[PlatformRole, frozenset[PlatformCapability]] = {
     PlatformRole.PLATFORM_ADMIN: frozenset(set(P)),
+    # The Sri Rayaru team: adds mutts and builds their websites; no verification,
+    # suspension, plan or team administration.
+    PlatformRole.PLATFORM_TEAM: frozenset(
+        {P.VIEW_TENANTS, P.USE_STUDIO, P.ADD_TENANTS, P.FIELD_ONBOARD}
+    ),
     PlatformRole.FIELD_VOLUNTEER: frozenset({P.FIELD_ONBOARD}),
 }

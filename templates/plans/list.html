@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "console/base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Plans" %}{% endblock %}
-{% block content %}
+{% block content %}{% with nav="plans" %}
   <h1>💳 {% translate "Plans" %}</h1>
   <p class="lead">{% translate "How much server storage each mutt gets. Google Drive space is the mutt's own and is not limited here." %}</p>
   <table class="table">
@@ -17,4 +17,4 @@
   </table>
   <p><a class="button" href="{% url 'plans:new' %}">➕ {% translate "New plan" %}</a></p>
   <p class="muted">{% translate "Mutts without an assigned plan, or whose paid period has ended, use the default plan. Assign plans from a mutt's verification page." %}</p>
-{% endblock %}
+{% endwith %}{% endblock %}

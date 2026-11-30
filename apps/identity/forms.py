@@ -23,7 +23,7 @@ class LoginStartForm(forms.Form):
         if not self.sms_enabled:
             self.fields["identifier"].label = _("Email address")
             self.fields["identifier"].widget.attrs.update(
-                {"autocomplete": "email", "type": "email"}
+                {"autocomplete": "email", "type": "email", "placeholder": "name@example.com"}
             )
 
     def clean_identifier(self) -> Identifier:

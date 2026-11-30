@@ -1,0 +1,2 @@
+{% load i18n %}{% if site.important_day %}<div class="s-day"><span class="s-day__icon"><span class="orn orn--deepa" aria-hidden="true"></span></span>
+  <span><small>{% translate "Next important day" %}</small>{{ site.important_day.title }}{% if site.important_day.date %} · <time datetime="{{ site.important_day.date|date:'Y-m-d' }}">{{ site.important_day.date|date:"j F" }}</time>{% endif %}</span></div>{% endif %}

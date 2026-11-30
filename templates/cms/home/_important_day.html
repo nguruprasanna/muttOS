@@ -1,6 +1,0 @@
-{% load i18n %}{% if page.important_day_title %}
-  <section class="card card--highlight important-day" aria-labelledby="day-h">
-    <h2 id="day-h">🪔 {% translate "Next important day" %}</h2>
-    <p class="big">{{ page.important_day_title }}{% if page.important_day_date %} – <time datetime="{{ page.important_day_date|date:'Y-m-d' }}">{{ page.important_day_date|date:"j F Y" }}</time>{% endif %}</p>
-  </section>
-{% endif %}

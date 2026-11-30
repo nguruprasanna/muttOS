@@ -1,0 +1,4 @@
+{% load i18n %}<div class="s-actions">
+  {% if site.events_url %}<a class="s-btn s-btn--primary" href="{{ site.events_url }}">{% translate "Festivals & events" %}</a>{% endif %}
+  {% if site.visit.map_url %}<a class="s-btn {{ ghost|default:'s-btn--ghost' }}" href="{{ site.visit.map_url }}" rel="noopener">🗺️ {% translate "Directions" %}</a>{% elif site.gallery_url %}<a class="s-btn {{ ghost|default:'s-btn--ghost' }}" href="{{ site.gallery_url }}">{% translate "Photos" %}</a>{% endif %}
+</div>

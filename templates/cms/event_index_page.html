@@ -1,19 +1,11 @@
-{% extends "cms/base_page.html" %}
+{% extends "sites/page.html" %}
 {% load i18n wagtailcore_tags %}
+{% block subhead %}{% if page.intro %}<div class="s-lead s-lead--center">{{ page.intro|richtext }}</div>{% endif %}{% endblock %}
 {% block page_content %}
-  <h1>{{ page.title }}</h1>
-  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
-  <h2>📅 {% translate "Coming up" %}</h2>
-  <ul class="list">
-    {% for event in upcoming %}
-      <li><a href="{% pageurl event %}"><strong>{{ event.title }}</strong></a><br>
-        <time datetime="{{ event.start|date:'c' }}">{{ event.start|date:"l, j F Y · g:i A" }}</time>{% if event.location %} · {{ event.location }}{% endif %}</li>
-    {% empty %}
-      <li class="muted">{% translate "No upcoming events yet." %}</li>
-    {% endfor %}
-  </ul>
-  {% if past %}
-    <h2>{% translate "Past events" %}</h2>
-    <ul class="list">{% for event in past %}<li><a href="{% pageurl event %}">{{ event.title }}</a> <span class="muted">{{ event.start|date:"j M Y" }}</span></li>{% endfor %}</ul>
-  {% endif %}
+  <div class="s-events">{% for ev in upcoming %}
+    <a class="s-event" href="{% pageurl ev %}"><span class="s-event__date"><b>{{ ev.start|date:"j" }}</b><small>{{ ev.start|date:"M" }}</small></span>
+      <span><h3>{{ ev.title }}</h3><p>{{ ev.start|date:"l, g:i A" }}{% if ev.location %} · {{ ev.location }}{% endif %}</p></span></a>
+  {% empty %}<p class="s-empty">{% translate "No upcoming events yet." %}</p>{% endfor %}</div>
+  {% if past %}<h2 class="s-heading s-subsection">{% translate "Past events" %}</h2>
+    <div class="s-events">{% for ev in past %}<a class="s-event" href="{% pageurl ev %}"><span class="s-event__date"><b>{{ ev.start|date:"j" }}</b><small>{{ ev.start|date:"M y" }}</small></span><span><h3>{{ ev.title }}</h3></span></a>{% endfor %}</div>{% endif %}
 {% endblock %}

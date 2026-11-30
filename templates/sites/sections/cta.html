@@ -1,0 +1,4 @@
+{% if site.cta %}<section class="s-section"><div class="wrap"><div class="s-cta">
+  <h2 class="s-heading">{{ site.cta.title }}</h2>{% if site.cta.text %}<p>{{ site.cta.text }}</p>{% endif %}
+  {% if site.cta.url %}<div class="s-actions s-actions--center"><a class="s-btn s-btn--light" href="{{ site.cta.url }}">{{ site.cta.label }}</a></div>{% endif %}
+</div></div></section>{% endif %}

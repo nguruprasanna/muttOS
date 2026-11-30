@@ -11,4 +11,6 @@ def platform(request: HttpRequest) -> dict[str, object]:
         "PLATFORM_NAME": settings.PLATFORM_NAME,
         "tenant": getattr(request, "tenant", None),
         "platform_caps": caps,
+        "CONTACT_EMAIL": settings.PLATFORM_CONTACT_EMAIL,
+        "SELF_REGISTRATION_ENABLED": settings.SELF_REGISTRATION_ENABLED,
     }

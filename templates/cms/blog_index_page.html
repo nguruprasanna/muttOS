@@ -1,22 +1,12 @@
-{% extends "cms/base_page.html" %}
+{% extends "sites/page.html" %}
 {% load i18n wagtailcore_tags wagtailimages_tags %}
+{% block subhead %}{% if page.intro %}<div class="s-lead s-lead--center">{{ page.intro|richtext }}</div>{% endif %}{% endblock %}
 {% block page_content %}
-  <h1>{{ page.title }}</h1>
-  {% if page.intro %}<div class="lead">{{ page.intro|richtext }}</div>{% endif %}
-  {% for post in posts %}
-    <article class="card post-card">
-      {% if post.feed_image %}{% image post.feed_image fill-400x225 class="post-card__img" %}{% endif %}
-      <h2><a href="{% pageurl post %}">{{ post.title }}</a></h2>
-      <p class="muted"><time datetime="{{ post.date|date:'Y-m-d' }}">{{ post.date|date:"j F Y" }}</time></p>
-      {% if post.intro %}<p>{{ post.intro }}</p>{% endif %}
-    </article>
-  {% empty %}
-    <p class="muted">{% translate "News will appear here." %}</p>
-  {% endfor %}
-  {% if posts.has_other_pages %}
-    <nav class="pager" aria-label="{% translate 'More news' %}">
-      {% if posts.has_previous %}<a class="button" href="?page={{ posts.previous_page_number }}">← {% translate "Newer" %}</a>{% endif %}
-      {% if posts.has_next %}<a class="button" href="?page={{ posts.next_page_number }}">{% translate "Older" %} →</a>{% endif %}
-    </nav>
-  {% endif %}
+  <div class="s-news">{% for post in posts %}
+    <a class="s-post" href="{% pageurl post %}">{% if post.feed_image %}{% image post.feed_image fill-640x400 %}{% else %}<span class="s-post__art"><span class="orn orn--mandala" aria-hidden="true"></span></span>{% endif %}
+      <span class="s-post__body"><small>{{ post.date|date:"j F Y" }}</small><h3>{{ post.title }}</h3>{% if post.intro %}<p>{{ post.intro }}</p>{% endif %}</span></a>
+  {% empty %}<p class="s-empty">{% translate "News will appear here." %}</p>{% endfor %}</div>
+  {% if posts.has_other_pages %}<nav class="s-pager" aria-label="{% translate 'More news' %}">
+    {% if posts.has_previous %}<a class="s-btn s-btn--ghost" href="?page={{ posts.previous_page_number }}">← {% translate "Newer" %}</a>{% else %}<span></span>{% endif %}
+    {% if posts.has_next %}<a class="s-btn s-btn--ghost" href="?page={{ posts.next_page_number }}">{% translate "Older" %} →</a>{% endif %}</nav>{% endif %}
 {% endblock %}

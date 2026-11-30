@@ -1,0 +1,14 @@
+{% load i18n %}<a class="panel mutt pal-{{ c.palette }}" href="{% url 'studio:workspace' c.t.pk %}">
+  <div class="mutt__cover">{% if c.cover %}<img src="{{ c.cover }}" alt="">{% endif %}</div>
+  <div class="mutt__body">
+    <b>{{ c.t.name }}</b><small>{{ c.t.locality }}, {{ c.t.state }}</small>
+    <div class="row">
+      {% if c.live %}<span class="chip chip--ok"><span class="dot"></span>{% translate "Live" %}</span>
+      {% elif c.t.status == "VERIFIED" %}<span class="chip chip--info">{% translate "Verified · not live" %}</span>
+      {% elif c.t.status == "SUSPENDED" %}<span class="chip chip--bad">{% translate "Suspended" %}</span>
+      {% elif c.t.status == "DRAFT" %}<span class="chip">{% translate "Draft" %}</span>
+      {% else %}<span class="chip chip--warn">{% translate "In verification" %}</span>{% endif %}
+      {% if c.template %}<span class="chip">{{ c.template }}</span>{% endif %}
+    </div>
+  </div>
+</a>

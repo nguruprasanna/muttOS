@@ -1,0 +1,14 @@
+{% load i18n %}<section class="s-section s-section--tint">
+  <div class="wrap">
+    {% translate "Plan your visit" as t %}{% include "sites/sections/_head.html" with title=t eyebrow="" %}
+    <div class="s-visit">
+      <div class="s-visit__item"><span aria-hidden="true">📍</span><h3>{% translate "Address" %}</h3><p>{% if site.visit.address %}{{ site.visit.address|linebreaksbr }}{% else %}{{ site.place }}{% endif %}</p>
+        {% if site.visit.map_url %}<p class="s-more-link"><a href="{{ site.visit.map_url }}" rel="noopener">{% translate "Open in maps" %} →</a></p>{% endif %}</div>
+      {% if site.visit.phone or site.visit.email %}<div class="s-visit__item"><span aria-hidden="true">📞</span><h3>{% translate "Contact" %}</h3>
+        {% if site.visit.phone %}<p><a href="tel:{{ site.visit.phone }}">{{ site.visit.phone }}</a></p>{% endif %}
+        {% if site.visit.email %}<p><a href="mailto:{{ site.visit.email }}">{{ site.visit.email }}</a></p>{% endif %}</div>{% endif %}
+      {% if site.timings %}<div class="s-visit__item"><span aria-hidden="true">🕰️</span><h3>{% translate "Open today" %}</h3>
+        {% for t in site.timings %}<p>{{ t.label }}: {{ t.opens|time:"g:i A" }} – {{ t.closes|time:"g:i A" }}</p>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+</section>

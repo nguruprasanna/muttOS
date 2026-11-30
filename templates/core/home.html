@@ -1,30 +1,40 @@
-{% extends "base.html" %}
-{% load i18n tenant_urls %}
-{% block content %}
-  <h1>{% translate "Find a mutt near you" %}</h1>
-  <p class="lead">{% translate "Seva, darshan timings, events and donations – from the mutt itself." %}</p>
-  <p><a class="button button--primary" href="{% url 'onboarding:register' %}">🛕 {% translate "Register your mutt – free" %}</a></p>
-
-  {% if my_tenants %}
-    <h2>{% translate "Your mutts" %}</h2>
-    <ul class="list">
-      {% for t in my_tenants %}
-        <li><a href="{% tenant_url t 'tenant:manage' %}">🛕 {{ t.name }}</a></li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-
-  <h2>{% translate "Mutts on the network" %}</h2>
-  {% if tenants %}
-    <div class="tiles">
-      {% for t in tenants %}
-        <article class="card">
-          <h3><a href="{% tenant_url t %}">{{ t.name }}</a></h3>
-          <p class="muted">📍 {{ t.locality }}, {{ t.state }}</p>
-        </article>
-      {% endfor %}
-    </div>
-  {% else %}
-    <p class="muted">{% translate "No mutt websites are live yet." %}</p>
-  {% endif %}
-{% endblock %}
+{% load static i18n tenant_urls %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ PLATFORM_NAME }}</title><meta name="description" content="{% translate 'Find a Sri Raghavendra mutt near you – timings, festivals and seva.' %}">
+<link rel="stylesheet" href="{% static 'css/sites.css' %}"></head>
+<body class="site" data-template="divya" data-palette="saffron">
+  <a class="skip" href="#main">{% translate "Skip to content" %}</a>
+  <header class="s-header"><div class="wrap s-header__inner">
+    <a class="s-brand" href="{% url 'home' %}"><span class="s-brand__mark orn orn--mandala" aria-hidden="true"></span><span><span class="s-brand__name">{{ PLATFORM_NAME }}</span><span class="s-brand__place">{% translate "Mutts of Sri Raghavendra Swamy, online" %}</span></span></a>
+    <nav class="s-nav" id="site-nav" aria-label="{% translate 'Main' %}">
+      <a href="#mutts">{% translate "Find a mutt" %}</a><a href="#for-mutts">{% translate "For mutts" %}</a>
+      {% if user.is_authenticated %}{% if platform_caps %}<a href="{% url 'studio:dashboard' %}">{% translate "Studio" %}</a>{% endif %}{% else %}<a href="{% url 'identity:login' %}">{% translate "Sign in" %}</a>{% endif %}
+    </nav>
+    <button class="s-menu-toggle" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" aria-label="{% translate 'Menu' %}">☰</button>
+  </div></header>
+{% if messages %}<div class="s-messages wrap" role="status">{% for message in messages %}<p class="s-message {% if message.tags == 'error' %}s-message--error{% endif %}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  <main id="main">
+    <section class="s-hero hero-divya"><div class="wrap">
+      <div class="hero-divya__frame"><span class="orn orn--mandala" aria-hidden="true"></span><div class="hero-divya__nophoto"><span class="orn orn--deepa" aria-hidden="true"></span></div></div>
+      <p class="s-eyebrow">{% translate "Sri Rayaru Mutt Network" %}</p>
+      <h1 class="s-heading">{% translate "Find a mutt near you" %}</h1>
+      <p class="s-lead">{% translate "Darshan timings, festivals and seva – straight from each mutt." %}</p>
+      <div class="s-actions s-actions--center"><a class="s-btn s-btn--primary" href="#mutts">{% translate "Browse mutts" %}</a><a class="s-btn s-btn--ghost" href="#for-mutts">{% translate "Bring your mutt online" %}</a></div>
+    </div></section>
+    <section class="s-section s-section--tint" id="mutts"><div class="wrap">
+      {% translate "Mutts on the network" as t %}{% include "sites/sections/_head.html" with title=t eyebrow="" %}
+      {% if my_tenants %}<p class="s-lead s-lead--intro">{% translate "Your mutts:" %} {% for t in my_tenants %}<a href="{% tenant_url t 'tenant:manage' %}">{{ t.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <div class="s-news">{% for c in cards %}
+        <a class="s-post" href="{% tenant_url c.t %}">{% if c.cover %}<img src="{{ c.cover }}" alt="">{% else %}<span class="s-post__art"><span class="orn orn--mandala" aria-hidden="true"></span></span>{% endif %}
+          <span class="s-post__body"><small>📍 {{ c.t.locality }}, {{ c.t.state }}</small><h3>{{ c.t.name }}</h3>{% if c.tagline %}<p>{{ c.tagline }}</p>{% endif %}</span></a>
+      {% empty %}<p class="s-empty">{% translate "Mutt websites will appear here soon." %}</p>{% endfor %}</div>
+    </div></section>
+    <section class="s-section" id="for-mutts"><div class="wrap"><div class="s-cta">
+      <h2 class="s-heading">{% translate "Bring your mutt online" %}</h2>
+      <p>{% translate "Our team builds a beautiful website for your mutt – timings, festivals, photos and more – for a small token fee. Self-registration opens soon." %}</p>
+      <div class="s-actions s-actions--center"><a class="s-btn s-btn--light" href="mailto:{{ CONTACT_EMAIL }}">{% translate "Contact the team" %}</a></div>
+    </div></div></section>
+  </main>
+  <footer class="s-footer"><div class="wrap"><div class="s-footer__base"><span>© {% now "Y" %} {{ PLATFORM_NAME }}</span><span><a href="{% url 'identity:login' %}">{% translate "Team sign-in" %}</a></span></div></div></footer>
+  <script src="{% static 'js/site.js' %}" defer></script>
+</body></html>

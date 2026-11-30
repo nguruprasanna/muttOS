@@ -1,18 +1,13 @@
-{% extends "base.html" %}
+{% extends "identity/_auth_base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Enter code" %} · {{ PLATFORM_NAME }}{% endblock %}
-{% block content %}
-  <h1>{% translate "Enter the code" %}</h1>
-  <p class="lead">{% blocktranslate %}We sent a 6-digit code to {{ masked }}.{% endblocktranslate %}</p>
-  <form method="post" class="form" novalidate>
-    {% csrf_token %}
-    {% for error in form.non_field_errors %}<div class="alert alert--error" role="alert">{{ error }}</div>{% endfor %}
-    <div class="field">
-      <label for="{{ form.code.id_for_label }}">🔢 {{ form.code.label }}</label>
-      {{ form.code }}
-      {{ form.code.errors }}
-    </div>
-    <button type="submit" class="button button--primary button--block">{% translate "Sign in" %}</button>
+{% block title %}{% translate "Enter code" %}{% endblock %}
+{% block box %}
+  <h2>{% translate "Check your email" %}</h2>
+  <p>{% blocktranslate %}We sent a 6-digit code to {{ masked }}.{% endblocktranslate %}</p>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
+    <div class="field"><label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>{{ form.code }}{{ form.code.errors }}</div>
+    <button type="submit" class="btn btn--primary">{% translate "Sign in" %}</button>
   </form>
-  <p><a href="{% url 'identity:login' %}">{% translate "Did not get a code? Start again" %}</a></p>
+  <p class="fine"><a href="{% url 'identity:login' %}">{% translate "Did not get a code? Start again" %}</a></p>
 {% endblock %}

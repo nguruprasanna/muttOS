@@ -11,6 +11,7 @@ from .base import (
     OTP_SMS_ENABLED,
     PLATFORM_BASE_DOMAIN,
     SECRET_KEY,
+    SOCIAL_LOGIN_MODE,
     env_bool,
     env_int,
 )
@@ -33,6 +34,8 @@ if not _BUILD_STEP:
         raise RuntimeError("GOOGLE_DRIVE_MODE=fake is not allowed in production")
     if GOOGLE_DRIVE_MODE == "live" and not (GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET):
         raise RuntimeError("GOOGLE_DRIVE_MODE=live needs GOOGLE_OAUTH_CLIENT_ID/SECRET")
+    if SOCIAL_LOGIN_MODE == "fake":
+        raise RuntimeError("SOCIAL_LOGIN_MODE=fake is not allowed in production")
     if EMAIL_HOST in ("mailpit", "localhost"):
         raise RuntimeError("Configure a real SMTP server (EMAIL_HOST) for production")
 

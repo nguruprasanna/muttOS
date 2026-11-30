@@ -1,0 +1,6 @@
+{% extends "sites/base.html" %}
+{% block title %}{{ page.seo_title|default:page.title }} · {{ site.name }}{% endblock %}
+{% block main %}
+  <header class="s-pagehead"><div class="wrap">{% block eyebrow %}{% endblock %}<h1 class="s-heading">{{ page.title }}</h1>{% block subhead %}{% endblock %}<span class="orn orn--divider" aria-hidden="true"></span></div></header>
+  <div class="s-page"><div class="wrap">{% block page_content %}{% endblock %}</div></div>
+{% endblock %}

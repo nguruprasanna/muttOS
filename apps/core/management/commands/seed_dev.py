@@ -92,6 +92,9 @@ class Command(BaseCommand):
                 "Platform Admin (sample)",
                 platform_role=PlatformRole.PLATFORM_ADMIN,
             )
+            _user(
+                f"team@{DOMAIN}", "Website Team (sample)", platform_role=PlatformRole.PLATFORM_TEAM
+            )
             volunteer = _user(
                 f"field-volunteer@{DOMAIN}",
                 "Field Volunteer (sample)",
@@ -172,7 +175,7 @@ class Command(BaseCommand):
 
 def _sample_content(tenant: Tenant) -> None:
     """Fictional website content so the published sample site looks real."""
-    from apps.cms.models import BlogIndexPage, BlogPage, EventIndexPage, EventPage, TenantSite
+    from apps.cms.models import BlogIndexPage, BlogPage, EventPage, TenantSite
 
     home = TenantSite.objects.get(tenant=tenant).home_page
     home.tagline = "Sample welcome line – fictional development data"
@@ -233,6 +236,8 @@ def _showcase(tenant: Tenant, *, layout: str, theme: str) -> None:
 
     site = TenantSite.objects.get(tenant=tenant)
     home = site.home_page.specific
+    _sample_story(home)
+    home = TenantSite.objects.get(tenant=tenant).home_page.specific
     if home.hero_image_id:
         return
     titles = [
@@ -268,44 +273,71 @@ def _showcase(tenant: Tenant, *, layout: str, theme: str) -> None:
         post.save_revision(log_action=False).publish(log_action=False)
 
     home.hero_image = images[0]
-    home.layout, home.theme = layout, theme
-    home.body = [
+    home.save_revision(log_action=False).publish(log_action=False)
+
+
+def _sample_story(home: Any) -> None:
+    """Website words for the sample mutt (fictional). Only fills empty fields."""
+    if home.hero_headline:
+        return
+
+    home.site_template, home.palette = "DIVYA", "SAFFRON"
+    home.hero_headline = "Sri Raghavendra Swamy Mutt, Jayanagar"
+    home.hero_subheadline = (
+        "A home for devotion, learning and annadana in the heart of Bengaluru (sample)."
+    )
+    home.welcome_title = "Welcome, devotees"
+    home.welcome_text = (
+        "Join us for daily pooja, weekly parayana and the joy of shared "
+        "prasada. Everyone is welcome."
+    )
+    home.about_summary = (
+        "This is fictional sample text. The mutt serves devotees of Sri Raghavendra Swamy "
+        "with daily abhisheka, alankara and mangalarati.\n\nVolunteers run annadana for "
+        "visitors every Thursday, and children's classes in shlokas every weekend."
+    )
+    home.highlights = [
         (
-            "highlights",
+            "card",
             {
-                "heading": "At the mutt",
-                "cards": [
-                    {
-                        "icon": "🪔",
-                        "title": "Daily pooja",
-                        "text": "Abhisheka, alankara and mangalarati every day.",
-                        "link": None,
-                    },
-                    {
-                        "icon": "🍛",
-                        "title": "Annadana",
-                        "text": "Prasada for all devotees after the noon pooja.",
-                        "link": None,
-                    },
-                    {
-                        "icon": "📿",
-                        "title": "Parayana",
-                        "text": "Group recitation every Thursday evening.",
-                        "link": None,
-                    },
-                ],
+                "icon": "🪔",
+                "title": "Daily pooja",
+                "text": "Abhisheka, alankara and mangalarati every morning and evening.",
+                "link": None,
             },
         ),
-        ("photo_strip", {"heading": "Recent photos", "photos": images[1:5]}),
         (
-            "call_to_action",
+            "card",
             {
-                "title": "Plan your visit",
-                "text": "Timings, directions and festival dates – all in one place.",
-                "button_label": "See events",
-                "page": home.get_children().type(EventIndexPage).first(),
-                "url": "",
+                "icon": "🍛",
+                "title": "Annadana",
+                "text": "Prasada for all devotees after the noon pooja on Thursdays.",
+                "link": None,
+            },
+        ),
+        (
+            "card",
+            {
+                "icon": "📿",
+                "title": "Parayana",
+                "text": "Group recitation every Thursday evening – join in person.",
+                "link": None,
             },
         ),
     ]
+    home.cta_title = "Celebrate the Aradhana with us"
+    home.cta_text = "Three days of pooja, bhajans and annadana. All devotees are welcome."
+    home.cta_label = "See festivals"
+    home.cta_page = home.get_children().type(EventIndexPage).first()
+    home.section_order = [
+        "highlights",
+        "timings",
+        "events",
+        "about",
+        "gallery",
+        "news",
+        "visit",
+        "cta",
+    ]
+    home.body = []
     home.save_revision(log_action=False).publish(log_action=False)

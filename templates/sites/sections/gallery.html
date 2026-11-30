@@ -1,0 +1,7 @@
+{% load i18n %}{% if site.gallery %}<section class="s-section">
+  <div class="wrap">
+    {% translate "Darshan in pictures" as t %}{% include "sites/sections/_head.html" with title=t eyebrow="" %}
+    <div class="s-gallery">{% for g in site.gallery|slice:":7" %}<img src="{{ g.url }}" alt="{{ g.alt }}" loading="lazy">{% endfor %}</div>
+    {% if site.gallery_url %}<p class="s-more"><a class="s-btn s-btn--ghost" href="{{ site.gallery_url }}">{% translate "All photos" %}</a></p>{% endif %}
+  </div>
+</section>{% endif %}

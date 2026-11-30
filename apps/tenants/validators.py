@@ -49,6 +49,7 @@ RESERVED_SLUGS = frozenset(
         "srirayaru",
         "static",
         "status",
+        "studio",
         "support",
         "system",
         "terms",

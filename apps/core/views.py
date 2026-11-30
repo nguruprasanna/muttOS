@@ -24,6 +24,30 @@ def home(request: HttpRequest) -> HttpResponse:
     seen: dict[object, object] = {}
     for m in my_memberships:
         seen.setdefault(m.tenant_id, m.tenant)
+    from apps.cms.models import TenantSite
+
+    homes = {
+        s.tenant_id: s.home_page.specific
+        for s in TenantSite.objects.filter(tenant__in=tenants).select_related("home_page")
+    }
+    cards = []
+    for tenant in tenants:
+        home = homes.get(tenant.pk)
+        cover = None
+        if home is not None and home.hero_image_id:
+            try:
+                cover = home.hero_image.get_rendition("fill-640x400").url
+            except Exception:
+                cover = None
+        cards.append(
+            {
+                "t": tenant,
+                "cover": cover,
+                "tagline": home.hero_subheadline or home.tagline if home else "",
+            }
+        )
     return render(
-        request, "core/home.html", {"tenants": tenants, "my_tenants": list(seen.values())}
+        request,
+        "core/home.html",
+        {"cards": cards, "tenants": tenants, "my_tenants": list(seen.values())},
     )

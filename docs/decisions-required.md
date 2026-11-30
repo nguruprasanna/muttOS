@@ -39,6 +39,16 @@ an ADR.
 | T15 | **Large videos**: anything above 250 MB needs streaming uploads (and ideally a video service with transcoding) | 250 MB hard limit |
 | T7 | **MFA method** for privileged roles (TOTP vs WebAuthn vs WhatsApp OTP) | Step-up hook exists |
 
+## Raised during Release 1
+
+| # | Decision | Notes |
+|---|---|---|
+| R1 | **Anthropic API account and budget** for the AI Studio: who owns the key, monthly cap, data-processing terms | `STUDIO_AI_ENGINE=starter` until a key is supplied. Only public facts are sent |
+| R2 | **Google and Microsoft sign-in apps**: which entity registers the OAuth clients (Google consent screen verification, Microsoft Entra app); work accounts allowed? | Simulated locally; production refuses fake mode |
+| R3 | **When to open self-registration** to mutt owners, and the token fee for team-built sites | `SELF_REGISTRATION_ENABLED=false` |
+| R4 | **Wagtail access for the platform team**: should team members edit mutt pages directly, or only through the studio? | Studio only; superusers can fine-tune |
+| R5 | **Who approves AI-written copy** before publishing (team member, mutt owner, or both)? | The team applies and publishes; public visibility still requires verification |
+
 ## Never decided in code (needs a CA or lawyer)
 
 - 80G eligibility of any donation type (Form 10BD/10BE obligations)

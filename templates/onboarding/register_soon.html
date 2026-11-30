@@ -1,0 +1,9 @@
+{% extends "identity/_auth_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Register your mutt" %}{% endblock %}
+{% block box %}
+  <h2>🛕 {% translate "Coming soon" %}</h2>
+  <p>{% translate "Mutts will soon be able to register here themselves. Until then, our team sets up each mutt's website personally." %}</p>
+  <a class="btn btn--primary" href="mailto:{{ CONTACT_EMAIL }}">{% translate "Contact the team" %}</a>
+  <p class="fine"><a href="{% url 'home' %}">← {% translate "Back to the network" %}</a></p>
+{% endblock %}

@@ -1,18 +1,21 @@
-{% extends "base.html" %}
+{% extends "identity/_auth_base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Sign in" %} · {{ PLATFORM_NAME }}{% endblock %}
-{% block content %}
-  <h1>{% translate "Sign in" %}</h1>
-  <p class="lead">{% translate "We will send you a 6-digit code. No password needed." %}</p>
-  <form method="post" class="form" novalidate>
-    {% csrf_token %}
-    {% for error in form.non_field_errors %}<div class="alert alert--error" role="alert">{{ error }}</div>{% endfor %}
-    <div class="field">
-      <label for="{{ form.identifier.id_for_label }}">{% if form.sms_enabled %}📱{% else %}✉️{% endif %} {{ form.identifier.label }}</label>
-      {{ form.identifier }}
-      <span class="help">{% if form.sms_enabled %}{% translate "For example: 98450 12345 or name@example.com" %}{% else %}{% translate "For example: name@example.com" %}{% endif %}</span>
-      {{ form.identifier.errors }}
-    </div>
-    <button type="submit" class="button button--primary button--block">{% translate "Send code" %}</button>
+{% block box %}
+  <h2>{% translate "Sign in" %}</h2>
+  <p>{% translate "Welcome back. Choose how you want to sign in." %}</p>
+  {% if social_enabled %}
+    <a class="sso" href="{% url 'identity:oidc_start' 'google' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      {% translate "Continue with Google" %}</a>
+    <a class="sso" href="{% url 'identity:oidc_start' 'microsoft' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+      <svg viewBox="0 0 23 23" aria-hidden="true"><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>
+      {% translate "Continue with Microsoft" %}</a>
+    <div class="or">{% translate "or get a one-time code" %}</div>
+  {% endif %}
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
+    <div class="field"><label for="{{ form.identifier.id_for_label }}">{{ form.identifier.label }}</label>{{ form.identifier }}{{ form.identifier.errors }}</div>
+    <button type="submit" class="btn btn--primary">{% translate "Email me a code" %}</button>
   </form>
+  <p class="fine">{% translate "No passwords. We only use your email to sign you in." %}</p>
 {% endblock %}

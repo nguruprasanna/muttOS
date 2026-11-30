@@ -1,0 +1,25 @@
+{% load static i18n %}<!doctype html>
+<html lang="{{ site.lang|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.name }}{% endblock %}</title>
+  <meta name="description" content="{{ site.hero.subheadline|default:site.tagline|default:site.name }}">
+  <meta name="theme-color" content="#7a2a05">
+  <link rel="preload" href="{% static 'fonts/noto-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/sites.css' %}">
+</head>
+<body class="site" data-template="{{ site.template }}" data-palette="{{ site.palette }}">
+  <a class="skip" href="#main">{% translate "Skip to content" %}</a>
+  {% if site.studio_preview %}
+    <div class="s-preview-bar" role="status">✨ {% translate "Studio preview – not published yet" %}</div>
+  {% elif site.preview %}
+    <div class="s-preview-bar" role="status">👁️ {% translate "Preview – this website is not public yet." %}</div>
+  {% endif %}
+  {% include "sites/partials/header.html" %}
+{% if messages %}<div class="s-messages wrap" role="status">{% for message in messages %}<p class="s-message {% if message.tags == 'error' %}s-message--error{% endif %}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  <main id="main">{% block main %}{% endblock %}</main>
+  {% include "sites/partials/footer.html" %}
+  <script src="{% static 'js/site.js' %}" defer></script>
+</body>
+</html>

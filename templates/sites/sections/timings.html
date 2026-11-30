@@ -1,0 +1,9 @@
+{% load i18n %}{% if site.timings %}<section class="s-section">
+  <div class="wrap">
+    {% translate "Darshan timings" as t %}{% include "sites/sections/_head.html" with title=t eyebrow="" %}
+    <div class="s-timings">{% for t in site.timings %}
+      <div class="s-timing"><span class="s-timing__icon" aria-hidden="true">{% cycle "🌅" "🪔" "🌙" %}</span>
+        <div><strong>{{ t.label }}</strong><span>{{ t.opens|time:"g:i A" }} – {{ t.closes|time:"g:i A" }}</span>{% if t.note %}<br><small>{{ t.note }}</small>{% endif %}</div></div>
+    {% endfor %}</div>
+  </div>
+</section>{% endif %}

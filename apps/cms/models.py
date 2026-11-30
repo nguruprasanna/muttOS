@@ -48,7 +48,7 @@ from wagtail.search import index
 
 from apps.tenants.models import Tenant
 
-from .blocks import ContentBlock, TimingBlock
+from .blocks import CardBlock, ContentBlock, TimingBlock
 
 SHORT_RICH_TEXT = ["bold", "italic", "link"]
 
@@ -154,9 +154,11 @@ class TenantPage(Page):
         context["home"] = home
         context["site_tenant"] = home.tenant if home else None
         context["preview"] = getattr(request, "tenant_preview", False)
-        context["menu_pages"] = (
-            home.get_children().live().in_menu().specific() if home else Page.objects.none()
-        )
+        if home is not None:
+            from .sitevm import build_from_home
+
+            context["site"] = build_from_home(home, request, current=self)
+            context["is_home"] = self.pk == home.pk
         return context
 
 
@@ -175,18 +177,26 @@ class PlatformRootPage(Page):
 # --- Tenant home --------------------------------------------------------------------------
 
 
-class HomeLayout(models.TextChoices):
-    CLASSIC = "CLASSIC", _("Classic – photo on top, then everything in order")
-    FESTIVAL = "FESTIVAL", _("Festival banner – big photo with the name and next important day")
-    SIMPLE = "SIMPLE", _("Simple & light – text first, loads fast on slow phones")
-    GALLERY = "GALLERY", _("Photo showcase – a wall of recent photos")
+class SiteTemplate(models.TextChoices):
+    """The four website templates. Each is a complete design, not a colour swap."""
+
+    DIVYA = "DIVYA", _("Divya – elegant and devotional (serif, gold ornaments, framed photo)")
+    UTSAVA = "UTSAVA", _("Utsava – festive and bold (full-width photo, bright cards)")
+    SHANTI = "SHANTI", _("Shanti – calm and minimal (lots of space, very fast on phones)")
+    PARAMPARA = "PARAMPARA", _("Parampara – heritage (temple arches, carved-stone headings)")
 
 
-class Theme(models.TextChoices):
-    SAFFRON = "SAFFRON", _("Saffron")
-    MAROON = "MAROON", _("Kumkum maroon")
-    TEMPLE_GREEN = "TEMPLE_GREEN", _("Tulasi green")
-    PEACOCK = "PEACOCK", _("Peacock blue")
+class Palette(models.TextChoices):
+    SAFFRON = "SAFFRON", _("Saffron & gold")
+    KUMKUM = "KUMKUM", _("Kumkum & turmeric")
+    TULASI = "TULASI", _("Tulasi green & brass")
+    PEACOCK = "PEACOCK", _("Peacock blue & gold")
+    LOTUS = "LOTUS", _("Lotus pink & sandal")
+
+
+# Home page sections after the hero (the next important day is always in the hero).
+SECTION_CHOICES = ["highlights", "about", "timings", "events", "news", "gallery", "visit", "cta"]
+DEFAULT_SECTIONS = ["highlights", "timings", "events", "about", "gallery", "news", "visit", "cta"]
 
 
 class TenantHomePage(TenantPage):
@@ -214,12 +224,34 @@ class TenantHomePage(TenantPage):
         _("map link"), blank=True, help_text=_("Paste a Google Maps / OpenStreetMap link")
     )
     body = StreamField(ContentBlock(), blank=True, verbose_name=_("more about the mutt"))
-    layout = models.CharField(
-        _("home page design"), max_length=16, choices=HomeLayout.choices, default=HomeLayout.CLASSIC
+    # --- Website design & AI-written content (see apps.studio) ---
+    site_template = models.CharField(
+        _("website template"),
+        max_length=16,
+        choices=SiteTemplate.choices,
+        default=SiteTemplate.DIVYA,
     )
-    theme = models.CharField(
-        _("colours"), max_length=16, choices=Theme.choices, default=Theme.SAFFRON
+    palette = models.CharField(
+        _("colours"), max_length=16, choices=Palette.choices, default=Palette.SAFFRON
     )
+    hero_headline = models.CharField(_("headline"), max_length=140, blank=True)
+    hero_subheadline = models.CharField(_("sub-headline"), max_length=240, blank=True)
+    welcome_title = models.CharField(_("welcome title"), max_length=120, blank=True)
+    welcome_text = models.TextField(_("welcome text"), blank=True)
+    about_summary = models.TextField(_("about the mutt (short)"), blank=True)
+    highlights = StreamField([("card", CardBlock())], blank=True, verbose_name=_("highlight cards"))
+    cta_title = models.CharField(_("invitation title"), max_length=120, blank=True)
+    cta_text = models.CharField(_("invitation text"), max_length=300, blank=True)
+    cta_label = models.CharField(_("button text"), max_length=40, blank=True)
+    cta_page = models.ForeignKey(
+        "wagtailcore.Page",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name=_("button goes to"),
+    )
+    section_order = models.JSONField(default=list, blank=True)
 
     parent_page_types = ["cms.PlatformRootPage"]
     subpage_types = [
@@ -236,6 +268,14 @@ class TenantHomePage(TenantPage):
         FieldPanel("tagline"),
         FieldPanel("hero_image"),
         MultiFieldPanel(
+            [FieldPanel("hero_headline"), FieldPanel("hero_subheadline")], heading=_("Headline")
+        ),
+        MultiFieldPanel(
+            [FieldPanel("welcome_title"), FieldPanel("welcome_text"), FieldPanel("about_summary")],
+            heading=_("Welcome & about"),
+        ),
+        FieldPanel("highlights"),
+        MultiFieldPanel(
             [FieldPanel("important_day_title"), FieldPanel("important_day_date")],
             heading=_("Today / next important day"),
         ),
@@ -250,15 +290,24 @@ class TenantHomePage(TenantPage):
             ],
             heading=_("Visit & contact"),
         ),
+        MultiFieldPanel(
+            [
+                FieldPanel("cta_title"),
+                FieldPanel("cta_text"),
+                FieldPanel("cta_label"),
+                FieldPanel("cta_page"),
+            ],
+            heading=_("Invitation banner"),
+        ),
         FieldPanel("body"),
     ]
     design_panels = [
         FieldPanel(
-            "layout",
+            "site_template",
             widget=forms.RadioSelect,
             help_text=_("Change any time – use Preview to see each design."),
         ),
-        FieldPanel("theme", widget=forms.RadioSelect),
+        FieldPanel("palette", widget=forms.RadioSelect),
     ]
     edit_handler = TabbedInterface(
         [
@@ -273,26 +322,7 @@ class TenantHomePage(TenantPage):
     class Meta:
         verbose_name = _("mutt home page")
 
-    def get_context(self, request: HttpRequest, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        context = super().get_context(request, *args, **kwargs)
-        context["upcoming_events"] = (
-            EventPage.objects.live()
-            .descendant_of(self)
-            .filter(start__gte=timezone.now())
-            .order_by("start")[:3]
-        )
-        context["showcase_photos"] = [
-            item.image
-            for item in GalleryImage.objects.filter(
-                page__in=GalleryPage.objects.live().descendant_of(self)
-            )
-            .select_related("image")
-            .order_by("-id")[:8]
-        ]
-        context["latest_posts"] = (
-            BlogPage.objects.live().descendant_of(self).order_by("-date", "-first_published_at")[:3]
-        )
-        return context
+    template = "sites/home.html"
 
 
 # --- Content pages ------------------------------------------------------------------------

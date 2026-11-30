@@ -41,6 +41,10 @@ from .permissions import field_volunteer_can_manage
 @login_required
 @require_http_methods(["GET", "POST"])
 def register(request: HttpRequest) -> HttpResponse:
+    from django.conf import settings
+
+    if not settings.SELF_REGISTRATION_ENABLED:
+        return render(request, "onboarding/register_soon.html", status=200)
     form = MuttRegistrationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:

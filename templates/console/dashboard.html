@@ -1,0 +1,19 @@
+{% extends "console/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Overview" %}{% endblock %}
+{% block content %}
+  <div class="topbar">
+    <div><h1>{% blocktranslate with name=user.get_short_name|default:"" %}Namaskara{% endblocktranslate %}{% if user.get_short_name %}, {{ user.get_short_name }}{% endif %} 🙏</h1><p>{% translate "Here is the network today." %}</p></div>
+    {% if "platform.add_tenants" in platform_caps %}<a class="btn btn--primary" href="{% url 'studio:mutt_new' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#sparkles"/></svg>{% translate "Add a mutt with AI" %}</a>{% endif %}
+  </div>
+  <div class="grid grid--kpi">
+    <div class="panel kpi kpi--accent"><small>{% translate "Websites live" %}</small><b>{{ stats.live }}</b><span>{% blocktranslate with total=stats.total %}of {{ total }} mutts{% endblocktranslate %}</span></div>
+    <div class="panel kpi"><small>{% translate "Being built" %}</small><b>{{ stats.drafts }}</b><span>{% translate "drafts in the studio" %}</span></div>
+    <div class="panel kpi"><small>{% translate "Awaiting verification" %}</small><b>{{ stats.review }}</b><span><a href="{% url 'onboarding:review_list' %}">{% translate "Open queue" %} →</a></span></div>
+    <div class="panel kpi"><small>{% translate "AI designs this week" %}</small><b>{{ stats.ai_week }}</b><span>{% translate "sets of four options" %}</span></div>
+  </div>
+  <div class="panel">
+    <div class="panel__head"><h2>{% translate "Recently active" %}</h2><a class="btn btn--sm" href="{% url 'studio:mutts' %}">{% translate "All mutts" %}</a></div>
+    <div class="panel__body">{% if recent %}<div class="mutts">{% for c in recent %}{% include "console/_mutt_card.html" %}{% endfor %}</div>{% else %}<p class="empty">{% translate "No mutts yet – add the first one." %}</p>{% endif %}</div>
+  </div>
+{% endblock %}

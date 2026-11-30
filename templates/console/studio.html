@@ -1,0 +1,83 @@
+{% extends "console/base.html" %}
+{% load i18n static tenant_urls %}
+{% block title %}{{ t.name }} · {% translate "AI Studio" %}{% endblock %}
+{% block content %}
+  <div class="topbar">
+    <div><div class="crumbs"><a href="{% url 'studio:mutts' %}">{% translate "Mutts" %}</a> / {{ t.locality }}</div>
+      <h1>{{ t.name }}</h1>
+      <div class="row u-mt">
+        {% if t.is_public %}<span class="chip chip--ok"><span class="dot"></span>{% translate "Website live" %}</span>{% else %}<span class="chip">{{ t.get_status_display }} · {{ t.get_publication_status_display }}</span>{% endif %}
+        {% if home %}<span class="chip">{{ home.get_site_template_display|truncatewords:1 }}</span>{% endif %}
+        {% if latest %}<span class="chip chip--ai">✨ {{ latest.engine|default:"AI" }}</span>{% endif %}
+      </div></div>
+    <div class="row">
+      <a class="btn" href="{% tenant_url t %}" target="_blank" rel="noopener"><svg class="icon"><use href="{% static 'img/icons.svg' %}#external"/></svg>{% translate "View website" %}</a>
+      {% if home and user.is_superuser %}<a class="btn" href="/cms/pages/{{ home.pk }}/edit/"><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "Fine-tune in editor" %}</a>{% endif %}
+      {% if can_verify %}<a class="btn" href="{% url 'onboarding:review_detail' t.pk %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#shield"/></svg>{% translate "Verification & plan" %}</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="studio">
+    <section class="panel chat" aria-label="{% translate 'Chat with the AI designer' %}">
+      <div class="panel__head"><h2>✨ {% translate "AI designer" %}</h2><span class="chip">{% translate "facts only – never invents" %}</span></div>
+      <div class="chat__log">
+        {% if project.brief %}<div class="msg msg--team"><div><div class="msg__bubble">{{ project.brief }}</div><div class="msg__meta">{% translate "Brief" %}</div></div></div>{% endif %}
+        {% for m in history %}
+          {% if m.role == "TEAM" %}
+            <div class="msg msg--team"><div><div class="msg__bubble">{{ m.text }}</div><div class="msg__meta">{{ m.author.get_short_name|default:m.author.email }} · {{ m.created_at|timesince }}</div></div></div>
+          {% elif m.status == "PENDING" %}
+            <div class="msg msg--ai" data-pending-url="{% url 'studio:message_status' t.pk m.pk %}"><span class="msg__ai"><svg class="icon"><use href="{% static 'img/icons.svg' %}#sparkles"/></svg></span>
+              <div><div class="msg__bubble"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> {% translate "Designing four website options…" %}</div></div></div>
+          {% elif m.status == "FAILED" %}
+            <div class="msg msg--ai"><span class="msg__ai">!</span><div><div class="msg__bubble">⚠️ {{ m.error }}</div></div></div>
+          {% else %}
+            <div class="msg msg--ai"><span class="msg__ai"><svg class="icon"><use href="{% static 'img/icons.svg' %}#sparkles"/></svg></span>
+              <div><div class="msg__bubble">{{ m.text }}</div>
+                {% if m.result.facts_to_confirm %}<div class="confirm"><ul>{% for q in m.result.facts_to_confirm %}<li>❓ {{ q }}</li>{% endfor %}</ul></div>{% endif %}
+                <div class="msg__meta">{{ m.created_at|timesince }}</div></div></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'studio:ask' t.pk %}" class="chat__form">{% csrf_token %}
+        <div class="chips">{% for s in suggestions %}<button type="button" data-suggest="{{ s }}">{{ s }}</button>{% endfor %}</div>
+        {{ form.instruction }}
+        <div class="row u-between"><span class="u-hint">{% translate "Ctrl + Enter to send" %}</span>
+          <button class="btn btn--ai" type="submit" {% if pending %}disabled{% endif %}><svg class="icon"><use href="{% static 'img/icons.svg' %}#send"/></svg>{% translate "Ask AI" %}</button></div>
+      </form>
+    </section>
+
+    <section aria-label="{% translate 'Website options' %}">
+      {% if pending and not options %}
+        <div class="options">{% for i in "1234" %}<div class="skeleton"></div>{% endfor %}</div>
+      {% elif options %}
+        <div class="options">{% for o in options %}
+          <article class="panel option pal-{{ o.palette|lower }} {% if o.applied_at %}option--applied{% endif %}">
+            <div class="thumb"><iframe src="{% url 'studio:preview' o.pk %}" title="{{ o.name }}" loading="lazy" tabindex="-1"></iframe>
+              <button class="thumb__cover" type="button" data-preview="{% url 'studio:preview' o.pk %}" data-title="{{ o.name }} · {{ o.template|title }}" data-apply="{% url 'studio:apply' o.pk %}" aria-label="{% translate 'Open preview' %}: {{ o.name }}"></button></div>
+            <div class="option__body">
+              <div class="option__title"><b>{{ o.name }}</b><span class="row"><span class="swatch"><i></i><i></i></span><span class="chip">{{ o.template|title }}</span></span></div>
+              <p>{{ o.spec.option.rationale }}</p>
+              <div class="row">
+                <button class="btn btn--sm" type="button" data-preview="{% url 'studio:preview' o.pk %}" data-title="{{ o.name }} · {{ o.template|title }}" data-apply="{% url 'studio:apply' o.pk %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#monitor"/></svg>{% translate "Preview" %}</button>
+                <form method="post" action="{% url 'studio:apply' o.pk %}">{% csrf_token %}<input type="hidden" name="publish" value="1"><button class="btn btn--sm btn--primary"><svg class="icon"><use href="{% static 'img/icons.svg' %}#check"/></svg>{% if o.applied_at %}{% translate "Applied – apply again" %}{% else %}{% translate "Use this design" %}{% endif %}</button></form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}</div>
+        {% if pending %}<p class="u-hint u-mt">{% translate "New options are on the way – these are the previous ones." %}</p>{% endif %}
+      {% else %}
+        <div class="panel empty">{% translate "Describe the mutt in the chat and the AI will design four options." %}</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <dialog class="viewer" aria-label="{% translate 'Website preview' %}">
+    <div class="viewer__bar"><b data-viewer-title></b>
+      <button class="btn btn--sm" type="button" data-device="desktop"><svg class="icon"><use href="{% static 'img/icons.svg' %}#monitor"/></svg>{% translate "Desktop" %}</button>
+      <button class="btn btn--sm" type="button" data-device="mobile"><svg class="icon"><use href="{% static 'img/icons.svg' %}#phone"/></svg>{% translate "Phone" %}</button>
+      <form method="post">{% csrf_token %}<input type="hidden" name="publish" value="1"><button class="btn btn--sm btn--primary">{% translate "Use this design" %}</button></form>
+      <button class="btn btn--sm btn--ghost" type="button" data-close aria-label="{% translate 'Close' %}">✕</button></div>
+    <div class="viewer__frame"><iframe title="{% translate 'Preview' %}"></iframe></div>
+  </dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/studio.js' %}" defer></script>{% endblock %}

@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "console/base.html" %}
 {% load i18n %}
 {% block title %}{{ t.name }}{% endblock %}
-{% block content %}
+{% block content %}{% with nav="field" %}
   <h1>{{ t.name }}</h1>
   <p class="lead">📍 {{ t.locality }}, {{ t.state }} · <span class="badge">{{ t.get_status_display }}</span></p>
   {% if editable %}
@@ -14,4 +14,4 @@
     <div class="alert alert--notice">{% translate "This mutt has been sent for verification or handed over to its representative. Thank you!" %}</div>
   {% endif %}
   <p><a href="{% url 'onboarding:field_home' %}">← {% translate "All my mutts" %}</a></p>
-{% endblock %}
+{% endwith %}{% endblock %}
