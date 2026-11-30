@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+
+WORKDIR /app
+COPY requirements/base.txt requirements/base.txt
+RUN pip install -r requirements/base.txt
+
+
+# ---- development image: adds test/lint tooling; source is bind-mounted by compose ----
+FROM base AS dev
+COPY requirements/dev.txt requirements/dev.txt
+RUN pip install -r requirements/dev.txt
+COPY . .
+USER app
+EXPOSE 8000
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+
+# ---- production image ----
+FROM base AS prod
+COPY . .
+# collectstatic needs settings importable; these values are build-time only and never used at runtime.
+RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
+    DJANGO_SECRET_KEY=build-only-not-a-secret \
+    DB_USER=build DB_PASSWORD=build \
+    python manage.py collectstatic --noinput \
+    && chown -R app:app /app/staticfiles
+USER app
+EXPOSE 8000
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]

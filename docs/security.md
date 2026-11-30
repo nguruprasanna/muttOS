@@ -1,0 +1,58 @@
+# Security
+
+## Implemented in Phase A
+
+| Control | Where |
+|---|---|
+| Tenant isolation (scoping + RLS + tests) | `docs/tenancy.md` |
+| Capability-based RBAC with independent policy test | `apps/identity/roles.py`, `tests/unit/test_rbac_policy.py` |
+| No privilege escalation: non-owners can only grant roles whose capabilities ⊆ their own; last owner cannot be removed | `apps/identity/services.py` |
+| Grievance access only via `GRIEVANCE_OFFICER` (owners/managers don't get it implicitly) | role policy |
+| Finance entry vs approval separated | role policy |
+| Suspended tenants: staff keep read-only capabilities | `SUSPENDED_ALLOWED` |
+| OTP login: `secrets` 6-digit codes, HMAC-SHA256 digests only, 10 min TTL, 5 attempts per challenge (persisted even on failure), 5 requests/hour per destination, 30 s resend cooldown, 30 requests/hour per IP, constant-time compares, codes bound to destination | `apps/identity/otp.py` |
+| Session fixation prevented (key rotated on login); OTP session keys cleared | `apps/identity/views.py` |
+| Open-redirect protection on `next` | `_safe_next` |
+| Step-up hook for sensitive actions (`recent_auth_required`, 15 min); MFA plugs in here | `apps/identity/decorators.py` |
+| CSRF on all POSTs; logout is POST-only | Django + views |
+| CSP (`default-src 'self'`, no inline script/style, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, nosniff, Referrer-Policy, Permissions-Policy | `SecurityHeadersMiddleware`, settings |
+| Prod: HSTS, SSL redirect, secure cookies, cookie domain for subdomains, CSRF trusted origins | `config/settings/prod.py` |
+| Prod refuses a placeholder `SECRET_KEY` and the mock OTP provider | `config/settings/prod.py` |
+| Append-only audit (model guard + DB trigger + privileges), key-based redaction of sensitive metadata | `apps/audit` |
+| Admin cannot change tenant state (read-only `TenantAdmin`; memberships/audit not in admin) | `apps/*/admin.py` |
+| Non-root containers (uid 10001 in prod) | `Dockerfile` |
+| Dependency scan (pip-audit), secret scan (gitleaks), locked dependencies | CI, `requirements/*.txt` |
+| Request-size limit (5 MB in memory) | settings |
+| Logs carry identifiers only (request/tenant/user/job id) | `apps/core/logging.py` |
+
+## Rules for future phases
+
+- Authorize on **every object lookup**: fetch through the tenant-scoped manager. Never
+  return an object just because its UUID exists.
+- Never put names, phone numbers, emails, complaint text, bank details, tokens or
+  payment credentials in logs, metrics labels or `safe_metadata`.
+- Complaints: record *access* events but never the body.
+- Webhooks: verify the signature, store the raw event before processing, keep a unique
+  provider event id, and process idempotently.
+- OAuth: validate `state`, use minimum scopes, encrypt refresh tokens at rest.
+- Uploads: MIME/type validation, size limits and a malware-scan interface, before Drive
+  or S3.
+
+## Data classification
+
+- **HIGH**: complaints, bank details, OAuth credentials, payment credentials, FCRA
+  documents.
+- **MEDIUM**: devotee phone and address, donation history, worker records.
+- **PUBLIC**: published events, public committee information, blog posts, the seva
+  catalogue.
+
+## Known gaps (tracked)
+
+- MFA is not implemented yet. The step-up hook exists. Privileged users should get TOTP
+  or WebAuthn before the paid launch.
+- Email sign-in codes go over SMTP (see `docs/email.md`). SMS is disabled until DLT
+  registration and a provider exist; production refuses `OTP_SMS_ENABLED=true`.
+- `REMOTE_ADDR` is used for IP rate limits, so the proxy must set it correctly. Behind
+  a CDN, configure trusted-proxy handling first.
+- Platform-level audit events (`tenant_id IS NULL`, e.g. logins) are unreadable by the
+  runtime role. A platform audit viewer needs the platform DB role (decision T1).

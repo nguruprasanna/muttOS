@@ -1,0 +1,40 @@
+{% load static i18n platform_urls %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/muttos.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      {% block brand %}<a class="brand" href="{% purl 'home' %}">🕉️ {{ PLATFORM_NAME }}</a>{% endblock %}
+      <nav class="nav" aria-label="{% translate 'Account' %}">
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}
+            <button class="button button--link" type="submit">🚪 {% translate "Sign out" %}</button>
+          </form>
+        {% else %}
+          <a class="button" href="{% url 'identity:login' %}">🔑 {% translate "Sign in" %}</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert--error{% else %}alert--success{% endif %}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="container site-footer">
+    {% block footer %}{{ PLATFORM_NAME }}{% endblock %}
+  </footer>
+</body>
+</html>

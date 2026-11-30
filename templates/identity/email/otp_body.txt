@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Your sign-in code is: {{ code }}
+
+It is valid for {{ minutes }} minutes. Do not share this code with anyone –
+mutt staff will never ask you for it.
+
+If you did not try to sign in, you can ignore this email.{% endblocktranslate %}
+
+– {{ platform_name }}{% endautoescape %}

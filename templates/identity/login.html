@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sign in" %} · {{ PLATFORM_NAME }}{% endblock %}
+{% block content %}
+  <h1>{% translate "Sign in" %}</h1>
+  <p class="lead">{% translate "We will send you a 6-digit code. No password needed." %}</p>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert--error" role="alert">{{ error }}</div>{% endfor %}
+    <div class="field">
+      <label for="{{ form.identifier.id_for_label }}">{% if form.sms_enabled %}📱{% else %}✉️{% endif %} {{ form.identifier.label }}</label>
+      {{ form.identifier }}
+      <span class="help">{% if form.sms_enabled %}{% translate "For example: 98450 12345 or name@example.com" %}{% else %}{% translate "For example: name@example.com" %}{% endif %}</span>
+      {{ form.identifier.errors }}
+    </div>
+    <button type="submit" class="button button--primary button--block">{% translate "Send code" %}</button>
+  </form>
+{% endblock %}

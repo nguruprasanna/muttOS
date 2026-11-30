@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}{{ code }} is your {{ platform_name }} sign-in code{% endblocktranslate %}{% endautoescape %}

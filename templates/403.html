@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n platform_urls %}
+{% block title %}{% translate "Not allowed" %}{% endblock %}
+{% block content %}
+  <h1>🚫 {% translate "You do not have access to this page" %}</h1>
+  <p class="lead">{% translate "Ask the mutt owner or manager to give you access." %}</p>
+  <p><a class="button" href="{% purl 'home' %}">🏠 {% translate "Go to home page" %}</a></p>
+{% endblock %}

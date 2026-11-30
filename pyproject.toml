@@ -1,0 +1,66 @@
+[project]
+name = "muttos"
+version = "0.1.0"
+description = "Multi-tenant operating platform for Hindu mutts and religious institutions"
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "psycopg[binary]>=3.2,<4",
+    "celery>=5.4,<6",
+    "redis>=5.0,<7",
+    "gunicorn>=23,<24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.3,<10",
+    "pytest-django>=4.9,<5",
+    "pytest-cov>=5,<7",
+    "ruff>=0.8,<1",
+    "mypy>=1.13,<2",
+    "django-stubs[compatible-mypy]>=5.2,<5.3",
+    "celery-types>=0.22",
+    "pip-audit>=2.7,<3",
+    "pip-tools>=7.4,<8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["apps/*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "RUF"]
+ignore = [
+    "S101",   # assert is fine in tests
+    "RUF012", # Django class attributes (Meta, choices) are mutable by convention
+    "RUF001", "RUF002", "RUF003",  # typographic dashes and Indic scripts are intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311", "S608"]  # S608: SQL built from constant table names
+"config/settings/test.py" = ["S105"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+exclude = ["apps/.*/migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --ds=config.settings.test"
+markers = [
+    "as_owner: run the test as the table-owning DB role instead of the runtime app role (RLS bypassed)",
+]
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/migrations/*"]

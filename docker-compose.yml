@@ -1,0 +1,78 @@
+name: muttos
+
+x-app: &app
+  build:
+    context: .
+    target: dev
+  image: muttos-dev:local
+  env_file: .env
+  environment: &app-env
+    DB_NAME: ${MUTTOS_DB_NAME}
+    DB_USER: ${MUTTOS_APP_USER}
+    DB_PASSWORD: ${MUTTOS_APP_PASSWORD}
+    DB_APP_ROLE: ${MUTTOS_APP_USER}
+    HOME: /tmp
+  volumes:
+    - .:/app
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./scripts/db:/muttos-sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${MUTTOS_DB_NAME}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Local mail catcher: every email the app sends lands here, nothing leaves your machine.
+  # Inbox UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  # Runtime services connect as the restricted APP role (RLS enforced).
+  web:
+    <<: *app
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    <<: *app
+    command: celery -A config worker --loglevel=INFO
+
+  scheduler:
+    <<: *app
+    command: celery -A config beat --loglevel=INFO --schedule /tmp/celerybeat-schedule
+
+  # One-off administrative runner (migrations, tests, seed) using the OWNER role.
+  manage:
+    <<: *app
+    profiles: ["tools"]
+    environment:
+      <<: *app-env
+      DB_USER: ${MUTTOS_OWNER_USER}
+      DB_PASSWORD: ${MUTTOS_OWNER_PASSWORD}
+
+volumes:
+  pgdata:

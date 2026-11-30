@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Dashboard" %} · {{ tenant.name }}{% endblock %}
+{% block brand %}<a class="brand" href="{% turl 'tenant:manage' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% block content %}
+  <h1>{% translate "Dashboard" %}</h1>
+
+  <div class="tiles">
+    <section class="card" aria-labelledby="status-h">
+      <h2 id="status-h">✅ {% translate "Verification" %}</h2>
+      <p><span class="badge">{{ tenant.get_status_display }}</span></p>
+      {% if tenant.status_reason and tenant.status == "DRAFT" %}
+        <div class="alert alert--notice">{{ tenant.status_reason }}</div>
+      {% endif %}
+      {% if tenant.status == "DRAFT" and "tenant.manage_profile" in caps %}
+        <form method="post" action="{% turl 'tenant:submit' %}">{% csrf_token %}
+          <button class="button button--primary button--block" type="submit">📨 {% translate "Send for verification" %}</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="site-h">
+      <h2 id="site-h">🌐 {% translate "Website" %}</h2>
+      <p><span class="badge">{{ tenant.get_publication_status_display }}</span></p>
+      <p><a href="{% turl 'tenant:home' %}">{% translate "View website" %}</a></p>
+      {% if "tenant.publish" in caps and tenant.status == "VERIFIED" %}
+        <form method="post" action="{% turl 'tenant:publication' %}">{% csrf_token %}
+          {% if tenant.publication_status == "PUBLISHED" %}
+            <input type="hidden" name="publish" value="0">
+            <button class="button button--block" type="submit">🙈 {% translate "Hide website" %}</button>
+          {% else %}
+            <input type="hidden" name="publish" value="1">
+            <button class="button button--primary button--block" type="submit">🚀 {% translate "Make website live" %}</button>
+          {% endif %}
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if memberships is not None %}
+    <h2>👥 {% translate "People with access" %}</h2>
+    <ul class="list">
+      {% for m in memberships %}
+        <li>{{ m.user }} – <span class="badge">{{ m.get_role_display }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if audit_events is not None %}
+    <h2>📜 {% translate "Recent activity" %}</h2>
+    <ul class="list">
+      {% for e in audit_events %}
+        <li><time datetime="{{ e.timestamp|date:'c' }}">{{ e.timestamp|date:"j M Y, H:i" }}</time> – {{ e.action }}</li>
+      {% empty %}
+        <li class="muted">{% translate "Nothing yet." %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

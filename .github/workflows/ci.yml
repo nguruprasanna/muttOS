@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  # CI-only throwaway values. Real credentials never live in the repository.
+  DJANGO_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
+  DB_HOST: localhost
+  DB_PORT: "5432"
+  DB_NAME: muttos
+  DB_USER: muttos_owner
+  DB_PASSWORD: ci-owner-password
+  DB_APP_ROLE: muttos_app
+  REDIS_URL: redis://localhost:6379/0
+
+jobs:
+  lint:
+    name: Lint, format, types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - run: pip install -r requirements/dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy apps config
+
+  test:
+    name: Tests (unit, integration, tenant isolation) + migration check
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-superuser-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - run: pip install -r requirements/dev.txt
+      - name: Create database roles (same script as local docker)
+        env:
+          PGPASSWORD: ci-superuser-password
+        run: >
+          psql -h localhost -U postgres -d postgres
+          -v owner=muttos_owner -v owner_pw=ci-owner-password
+          -v app=muttos_app -v app_pw=ci-app-password -v db=muttos
+          -f scripts/db/create_roles.sql
+      - name: Migration drift check
+        run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - name: Migrations apply from scratch
+        run: python manage.py migrate --noinput --settings=config.settings.test
+      - name: Tenant isolation gate
+        run: pytest tests/isolation -q
+      - name: Full suite with coverage
+        run: pytest -q --cov --cov-report=term --cov-fail-under=85
+
+  security:
+    name: Dependency + secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements/base.txt -r requirements/dev.txt
+      - name: Secret scan (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \
+            detect --source /repo --redact --verbose --exit-code 1
+
+  docker:
+    name: Production image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target prod -t muttos:ci .
+      - name: Image runs as non-root
+        run: test "$(docker run --rm --entrypoint id muttos:ci -u)" != "0"

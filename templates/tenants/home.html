@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n platform_urls tenant_urls %}
+{% block title %}{{ tenant.name }}{% endblock %}
+{% block brand %}<a class="brand" href="{% turl 'tenant:home' %}">🛕 {{ tenant.name }}</a>{% endblock %}
+{% block content %}
+  {% if preview %}
+    <div class="alert alert--notice" role="status">
+      👁️ {% translate "Preview – this website is not public yet." %}
+      <a href="{% turl 'tenant:manage' %}">{% translate "Go to dashboard" %}</a>
+    </div>
+  {% endif %}
+  <h1>{{ tenant.name }}</h1>
+  <p class="lead">📍 {{ tenant.locality }}, {{ tenant.state }}</p>
+  {# Phase B replaces this with Wagtail-managed content: Today → Sevas → Donate → Visit → Events → Contact. #}
+{% endblock %}
+{% block footer %}{{ tenant.name }} · {% translate "on" %} <a href="{% purl 'home' %}">{{ PLATFORM_NAME }}</a>{% endblock %}

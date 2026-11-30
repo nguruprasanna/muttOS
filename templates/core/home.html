@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n tenant_urls %}
+{% block content %}
+  <h1>{% translate "Find a mutt near you" %}</h1>
+  <p class="lead">{% translate "Seva, darshan timings, events and donations – from the mutt itself." %}</p>
+
+  {% if my_tenants %}
+    <h2>{% translate "Your mutts" %}</h2>
+    <ul class="list">
+      {% for t in my_tenants %}
+        <li><a href="{% tenant_url t 'tenant:manage' %}">🛕 {{ t.name }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <h2>{% translate "Mutts on the network" %}</h2>
+  {% if tenants %}
+    <div class="tiles">
+      {% for t in tenants %}
+        <article class="card">
+          <h3><a href="{% tenant_url t %}">{{ t.name }}</a></h3>
+          <p class="muted">📍 {{ t.locality }}, {{ t.state }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">{% translate "No mutt websites are live yet." %}</p>
+  {% endif %}
+{% endblock %}

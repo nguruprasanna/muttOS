@@ -1,0 +1,8 @@
+{% load i18n %}<!doctype html>
+<html><body style="font-family:system-ui,sans-serif;font-size:18px;line-height:1.6;color:#1f1a14;background:#fffaf3;padding:24px">
+  <p>{% translate "Your sign-in code is:" %}</p>
+  <p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:8px 0 16px">{{ code }}</p>
+  <p>{% blocktranslate %}It is valid for {{ minutes }} minutes. Do not share this code with anyone – mutt staff will never ask you for it.{% endblocktranslate %}</p>
+  <p style="color:#5c5146">{% translate "If you did not try to sign in, you can ignore this email." %}</p>
+  <p style="color:#5c5146">– {{ platform_name }}</p>
+</body></html>

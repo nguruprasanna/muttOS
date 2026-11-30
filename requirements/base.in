@@ -1,0 +1,7 @@
+# Runtime dependencies. Keep in sync with [project.dependencies] in pyproject.toml.
+# Regenerate locks with: make lock
+Django>=5.2,<5.3
+psycopg[binary]>=3.2,<4
+celery>=5.4,<6
+redis>=5.0,<7
+gunicorn>=23,<24
