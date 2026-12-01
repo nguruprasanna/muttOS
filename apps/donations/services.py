@@ -83,13 +83,55 @@ def record(
     show_name_publicly: bool = False,
 ) -> Donation:
     """Record a donation received at the mutt and issue its receipt."""
-    import re
-
     require_capability(actor, tenant, Capability.DONATION_RECORD)
-    if amount_paise <= 0:
-        raise ValidationError(_("The amount must be more than zero."))
     if payment_mode not in COUNTER_MODES:
         raise ValidationError(_("Choose how the donation was paid."))
+    return _create(
+        actor=actor,
+        tenant=tenant,
+        amount_paise=amount_paise,
+        fund=fund,
+        payment_mode=payment_mode,
+        devotee=devotee,
+        donor_name=donor_name,
+        campaign=campaign,
+        payment_reference=payment_reference,
+        donor_pan=donor_pan,
+        foreign=foreign,
+        note=note,
+        show_name_publicly=show_name_publicly,
+    )
+
+
+def record_online(*, tenant: Tenant, **fields: Any) -> Donation:
+    """Called ONLY by the payment service after the money is verified (signed gateway
+    event / API fetch, or the accounts team checking the bank). Online donations are
+    domestic: the donor declares an Indian source on the donate form."""
+    with transaction.atomic():
+        return _create(actor=None, tenant=tenant, foreign=False, **fields)
+
+
+def _create(
+    *,
+    actor: Any,
+    tenant: Tenant,
+    amount_paise: int,
+    fund: Any,
+    payment_mode: str,
+    devotee: Any = None,
+    donor_name: str = "",
+    campaign: Any = None,
+    payment_reference: str = "",
+    donor_pan: str = "",
+    foreign: bool = False,
+    note: str = "",
+    show_name_publicly: bool = False,
+    received_at: Any = None,
+) -> Donation:
+    import re
+
+    if amount_paise <= 0:
+        raise ValidationError(_("The amount must be more than zero."))
     if fund is None or fund.tenant_id != tenant.pk or not fund.active:
         raise ValidationError(_("Choose one of this mutt's funds."))
     if campaign is not None and (campaign.tenant_id != tenant.pk or campaign.fund_id != fund.pk):
@@ -117,10 +159,10 @@ def record(
             is_foreign_contribution=foreign,
             payment_mode=payment_mode,
             payment_reference=payment_reference.strip()[:80],
-            received_at=timezone.now(),
+            received_at=received_at or timezone.now(),
             note=note.strip()[:200],
             show_name_publicly=show_name_publicly,
-            recorded_by=actor,
+            recorded_by=actor if getattr(actor, "pk", None) else None,
         )
         from apps.receipts.services import issue_for_donation
 

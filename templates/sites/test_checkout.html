@@ -1,0 +1,15 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block page_content %}
+<div class="s-pay">
+  <div class="s-notice">
+    <h2>{% translate "Test gateway" %}</h2>
+    <p>{% translate "This page stands in for a real payment gateway during development. No money moves." %}</p>
+    <p><b>{{ order.description }}</b> – {{ order.amount_paise|inr }}</p>
+    <form method="post" class="s-pay__gateways">{% csrf_token %}
+      <button class="s-btn s-btn--primary" name="outcome" value="pay" type="submit">{% translate "Pay (success)" %}</button>
+      <button class="s-btn" name="outcome" value="fail" type="submit">{% translate "Fail the payment" %}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money tenant_urls %}
+{% block title %}{% translate "Needs attention" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% turl 'tenant:payments' as base %}
+<div class="topbar"><div><h1>{% translate "Needs attention" %}</h1><p>{% translate "Anything that did not add up: wrong amounts, double payments, late payments, payouts that do not match. Checked every night." %}</p></div>
+  {% if can_approve %}<form method="post">{% csrf_token %}<button class="btn" name="action" value="reconcile" type="submit">{% translate "Check with gateways now" %}</button></form>{% endif %}</div>
+{% include "console/_payments_tabs.html" %}
+<section class="panel"><div class="panel__body">{% if open_rows %}<ul class="posts">{% for e in open_rows %}
+  <li class="post"><div class="post__body"><b>{{ e.get_kind_display }}</b> <small class="u-muted">{{ e.created_at|date:"j M, g:i A" }}</small><br>{{ e.detail }}{% if e.payment %}<br><a href="{{ base }}{{ e.payment.pk }}/">{% translate "Open the payment" %}</a>{% endif %}</div>
+    {% if can_approve %}<div class="post__actions"><details class="inline-menu"><summary class="btn btn--sm btn--primary">{% translate "Resolve" %}</summary><form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="exception" value="{{ e.pk }}">
+      <div class="field"><label for="n-{{ e.pk }}">{% translate "What was done" %}</label><input id="n-{{ e.pk }}" name="note" required maxlength="300"></div>
+      {% if e.kind == "PAID_AFTER_EXPIRY" %}<button class="btn" name="action" value="confirm" type="submit">{% translate "Confirm the booking (if a place is free)" %}</button>{% endif %}
+      <button class="btn btn--ghost" name="action" value="" type="submit">{% translate "Close (refunded / checked)" %}</button></form></details></div>{% endif %}
+  </li>{% endfor %}</ul>{% else %}<p class="empty">{% translate "Everything adds up. 🙏" %}</p>{% endif %}</div></section>
+{% if closed %}<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Recently resolved" %}</h2></div><div class="panel__body"><div class="table-wrap"><table class="table"><tbody>{% for e in closed %}<tr><td>{{ e.resolved_at|date:"j M" }}</td><td>{{ e.get_kind_display }}</td><td>{{ e.resolution }}</td><td><small class="u-muted">{{ e.resolved_by.email }}</small></td></tr>{% endfor %}</tbody></table></div></div></section>{% endif %}
+{% endblock %}

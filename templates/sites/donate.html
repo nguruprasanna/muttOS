@@ -6,9 +6,28 @@
     <a class="s-campaign" href="../campaigns/{{ c.c.slug }}/"><h3>{{ c.c.title }}</h3>{% if c.c.summary %}<p>{{ c.c.summary }}</p>{% endif %}
       {% include "sites/partials/progress.html" with raised=c.raised target=c.target percent=c.percent %}</a>
   {% endfor %}</div>{% endif %}
+  {% if online %}
+  <form method="post" class="s-form s-donate" novalidate>{% csrf_token %}{{ form.key }}
+    {% for e in form.non_field_errors %}<p class="s-message s-message--error" role="alert">{{ e }}</p>{% endfor %}
+    <fieldset class="s-fields"><legend>{% translate "1. Your offering" %}</legend>
+      <div class="s-field"><label for="{{ form.purpose.id_for_label }}">{{ form.purpose.label }}</label>{{ form.purpose }}</div>
+      <div class="s-field"><span id="amt-l"><b>{{ form.preset.label }}</b></span>
+        <div class="s-amounts" role="radiogroup" aria-labelledby="amt-l">{% for r in form.preset %}<label>{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div></div>
+      <div class="s-field"><label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>{{ form.amount }}{% for e in form.amount.errors %}<p class="s-field__error">{{ e }}</p>{% endfor %}</div>
+    </fieldset>
+    <fieldset class="s-fields"><legend>{% translate "2. Your details" %}</legend>
+      {% for f in form %}{% if f.name in "name phone email pan" %}<div class="s-field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="s-field__error">{{ e }}</p>{% endfor %}</div>{% endif %}{% endfor %}
+      <label class="s-check" for="{{ form.show_name.id_for_label }}">{{ form.show_name }} <span>{{ form.show_name.label }}</span></label>
+      <label class="s-check" for="{{ form.indian_source.id_for_label }}">{{ form.indian_source }} <span>{{ form.indian_source.label }}</span></label>
+      {% for e in form.indian_source.errors %}<p class="s-field__error">{{ e }}</p>{% endfor %}
+    </fieldset>
+    <button class="s-btn s-btn--primary s-btn--block" type="submit">{% translate "Continue to payment" %}</button>
+    <p class="s-fine">{% translate "Your money goes straight to the mutt's own account. You get a receipt as soon as it arrives." %}</p>
+  </form>
+  {% endif %}
   <div class="s-notice">
-    <h2>{% translate "How to give" %}</h2>
-    <p>{% translate "Online giving is not available yet. Please give at the mutt counter; you will get a receipt straight away." %}</p>
+    <h2>{% if online %}{% translate "Or give at the mutt" %}{% else %}{% translate "How to give" %}{% endif %}</h2>
+    <p>{% if online %}{% translate "You are always welcome to give at the mutt counter; you will get a receipt straight away." %}{% else %}{% translate "Online giving is not available yet. Please give at the mutt counter; you will get a receipt straight away." %}{% endif %}</p>
     {% if funds %}<p>{% translate "You can choose where your offering goes:" %}</p>
       <ul class="s-daylist">{% for f in funds %}<li><b>{{ f.name }}</b>{% if f.purpose %} – {{ f.purpose }}{% endif %}</li>{% endfor %}</ul>{% endif %}
     {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}

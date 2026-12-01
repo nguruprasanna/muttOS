@@ -110,6 +110,7 @@ class Command(BaseCommand):
                     if spec["target"] == "PUBLISHED":
                         _showcase(existing, layout="FESTIVAL", theme="SAFFRON")
                         _temple_sample(existing)
+                        _payments_sample(existing)
                     self.stdout.write(f"  exists: {spec['slug']}")
                     continue
                 owner = _user(f"owner@{spec['slug']}.{DOMAIN}", f"Owner – {spec['slug']}")
@@ -146,6 +147,7 @@ class Command(BaseCommand):
                     _sample_content(tenant)
                     _showcase(tenant, layout="FESTIVAL", theme="SAFFRON")
                     _temple_sample(tenant)
+                    _payments_sample(tenant)
                 self.stdout.write(
                     self.style.SUCCESS(f"  created: {spec['slug']} ({spec['target']})")
                 )
@@ -497,6 +499,56 @@ def saligramam_story(home: Any) -> None:
     if page is not None:
         page.body = [("paragraph", "".join(f"<p>{p}</p>" for p in about))]
         page.save_revision(log_action=False).publish(log_action=False)
+
+
+def _sample_qr_png() -> bytes:
+    """A placeholder picture clearly marked as NOT a payment QR code."""
+    import io
+
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (480, 480), "white")
+    draw = ImageDraw.Draw(img)
+    for i in range(0, 480, 40):  # a checker pattern, so it looks like a code
+        for j in range(0, 480, 40):
+            if (i // 40 + j // 40) % 3 == 0 and 60 < i < 420 and 60 < j < 420:
+                draw.rectangle([i, j, i + 30, j + 30], fill="#bbbbbb")
+    draw.rectangle([0, 200, 480, 280], fill="#7a1f1f")
+    draw.text((40, 215), "SAMPLE - NOT A REAL UPI QR", fill="white")
+    draw.text((40, 245), "Do not pay. Upload your bank's QR.", fill="white")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _payments_sample(tenant: Tenant) -> None:
+    """Phase E: direct UPI (placeholder QR, fictional UPI ID) and – in development
+    only – the built-in test gateway, so the whole payment flow can be tried."""
+    from django.conf import settings
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.identity.models import TenantMembership
+    from apps.payments import services as payments
+    from apps.payments.models import PaymentAccount, Provider
+    from apps.tenants.context import tenant_context
+
+    with tenant_context(tenant):
+        if PaymentAccount.objects.exists():
+            return
+        owner = TenantMembership.objects.get(role=Role.TENANT_OWNER).user
+    payments.save_upi(
+        actor=owner,
+        tenant=tenant,
+        enabled=True,
+        upi_id="sample.mutt@example",  # not a real UPI handle
+        payee_name="Sample Mutt (sample)",
+        instructions="SAMPLE MUTT: this is test data. Do not send real money.",
+        qr_upload=SimpleUploadedFile("sample-qr.png", _sample_qr_png(), content_type="image/png"),
+    )
+    if settings.PAYMENTS_MOCK_ENABLED:
+        payments.save_gateway(
+            actor=owner, tenant=tenant, provider=Provider.MOCK, enabled=True, mode="TEST", key_id=""
+        )
 
 
 def _temple_sample(tenant: Tenant) -> None:

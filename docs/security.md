@@ -96,6 +96,50 @@
   `'`), and every export is audited.
 - **Public free-seva booking** is rate-limited per IP (10 per hour).
 
+## Added in Phase E (payments)
+
+- **The platform never holds money.** Mutts use their own UPI QR or their own
+  Razorpay/Cashfree merchant accounts (ADR 0008).
+- **Proof of payment** comes only from:
+  - a signed webhook (Razorpay: hex HMAC-SHA256 of the body; Cashfree: base64
+    HMAC-SHA256 of timestamp + body; mock: HMAC);
+  - a server-to-server API fetch;
+  - a person with `payment.verify` checking the bank.
+
+  Return URLs are never trusted (tested with a forged `?status=paid`).
+- **Raw webhooks are stored before processing and are immutable.** A DB trigger
+  refuses updates to raw columns and refuses deletes. Bodies over 256 KB are refused.
+  Unverified bodies are kept for forensics, rate-limited per IP, and cannot reserve a
+  real event id.
+- **Webhook routing:** the URL carries the payment-account id. A narrow `SECURITY
+  DEFINER` function `app_payment_account_tenant(uuid)` returns only the tenant id;
+  everything else is read under RLS. A signed event from mutt B that names mutt A's
+  order finds nothing (tested).
+- **Gateway secrets:**
+  - Fernet-encrypted and bound to the tenant, account and field;
+  - write-only in the UI;
+  - never in audit metadata, error messages or `repr`;
+  - adapter error messages are trimmed to the provider's description.
+- **Settings changes** need a recent sign-in (15 minutes) and are emailed to every
+  owner and accounts approver. New capability `payment.configure` (owner + accounts
+  approval only).
+- **Separation of duties:** `payment.verify` (accounts entry/approval, manager, owner)
+  confirms UPI money; refunds and resolving exceptions need `finance.approve`. Counter
+  staff can do neither.
+- **Database invariants:**
+  - INR only;
+  - positive amounts;
+  - unique provider payment ids (a UTR can pay for one thing only);
+  - `refunded_paise ≤ amount_paise`;
+  - unique refund idempotency keys;
+  - one open exception per kind and key.
+- **CSP:** no gateway JavaScript. Only the pay page widens `form-action` to the hosted
+  checkout domains (`rzp.io`, `*.razorpay.com`, `*.cashfree.com`).
+- **Production:** the test gateway (`PAYMENTS_MOCK_ENABLED`) refuses to start in prod
+  settings.
+- **QR uploads** are checked by magic bytes and Pillow, limited to 2 MB, served with
+  `nosniff`.
+
 ## Rules for future phases
 
 - Authorize on **every object lookup**: fetch through the tenant-scoped manager. Never

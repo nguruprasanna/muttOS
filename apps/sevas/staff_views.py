@@ -38,7 +38,7 @@ from .models import (
 
 C = Capability
 COUNTER_KEY = "muttos_counter_devotee"
-MODES = [(m.value, m.label) for m in PaymentMode if m != PaymentMode.FREE]
+MODES = [(m.value, m.label) for m in PaymentMode if m not in (PaymentMode.FREE, PaymentMode.ONLINE)]
 
 
 def _url(request: HttpRequest, name: str, **kwargs: Any) -> str:

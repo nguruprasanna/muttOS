@@ -49,15 +49,18 @@ ALLOWED: dict[str, set[str]] = {
     BookingStatus.EXPIRED: set(),
 }
 
-COUNTER_MODES = {m for m in PaymentMode.values if m != PaymentMode.FREE}
+COUNTER_MODES = {m for m in PaymentMode.values if m not in (PaymentMode.FREE, PaymentMode.ONLINE)}
+# A booking that lapsed unpaid may be put back ONLY when its money arrived late and a
+# place is still free (``reinstate_paid``); never by an ordinary transition.
+REINSTATE: dict[str, set[str]] = {BookingStatus.EXPIRED: {BookingStatus.CONFIRMED}}
 
 
 class InvalidTransition(ValidationError):
     pass
 
 
-def _move(booking: SevaBooking, to: str) -> None:
-    if to not in ALLOWED[booking.status]:
+def _move(booking: SevaBooking, to: str, allowed: dict[str, set[str]] = ALLOWED) -> None:
+    if to not in allowed.get(booking.status, set()):
         raise InvalidTransition(
             _("A booking that is '%(from)s' cannot become '%(to)s'.")
             % {"from": booking.get_status_display(), "to": BookingStatus(to).label}
@@ -214,7 +217,9 @@ def book(
 
     * COUNTER (``seva.operate``): paid now → CONFIRMED with a receipt.
     * PHONE (``seva.operate``): place held, RESERVED until paid at the counter.
-    * WEBSITE (anyone): only free sevas until online payment exists (Phase E).
+    * WEBSITE (anyone): free sevas are confirmed at once; paid sevas are RESERVED for
+      ``PAYMENT_HOLD_MINUTES`` while the devotee pays (``apps.payments``) – only when
+      the mutt has a working payment method.
     """
     staff = channel in (BookingChannel.COUNTER, BookingChannel.PHONE)
     if staff:
@@ -225,9 +230,12 @@ def book(
         if not seva.online:
             raise ValidationError(_("This seva cannot be booked online. Please visit the mutt."))
         if not seva.is_free:
-            raise ValidationError(
-                _("Online payment is not available yet. Please book this seva at the mutt.")
-            )
+            from apps.payments.services import online_payment_ready
+
+            if not online_payment_ready(tenant):
+                raise ValidationError(
+                    _("Online payment is not available. Please book this seva at the mutt.")
+                )
     else:
         raise ValidationError(_("Unknown booking channel."))
     if seva.tenant_id != tenant.pk:
@@ -255,10 +263,16 @@ def book(
         instance.save(update_fields=["booked"])
 
         amount = seva.amount_paise * quantity
+        hold_until = None
         if amount == 0:
             status, mode, paid_at = BookingStatus.CONFIRMED, str(PaymentMode.FREE), timezone.now()
         elif channel == BookingChannel.PHONE:
             status, mode, paid_at = BookingStatus.RESERVED, "", None
+        elif channel == BookingChannel.WEBSITE:
+            from django.conf import settings
+
+            status, mode, paid_at = BookingStatus.RESERVED, "", None
+            hold_until = timezone.now() + timedelta(minutes=settings.PAYMENT_HOLD_MINUTES)
         else:
             if payment is None or payment.mode not in COUNTER_MODES:
                 raise ValidationError(_("Choose how the devotee paid."))
@@ -277,6 +291,7 @@ def book(
             payment_mode=mode,
             payment_reference=(payment.reference.strip()[:80] if payment else ""),
             paid_at=paid_at,
+            hold_expires_at=hold_until,
             postal_address=postal_address.strip()[:500] if seva.prasada_by_post else "",
             created_by=actor if getattr(actor, "pk", None) else None,
         )
@@ -326,19 +341,86 @@ def record_payment(*, actor: Any, tenant: Tenant, booking_id: Any, payment: Paym
     with tenant_context(tenant):
         booking = _locked(tenant, booking_id)
         _move(booking, BookingStatus.CONFIRMED)
-        booking.payment_mode = payment.mode
-        booking.payment_reference = payment.reference.strip()[:80]
-        booking.paid_at = timezone.now()
-        booking.save(
-            update_fields=["status", "payment_mode", "payment_reference", "paid_at", "updated_at"]
-        )
-        from apps.receipts.services import issue_for_booking
-
-        issue_for_booking(booking)
+        _confirm(booking, mode=payment.mode, reference=payment.reference, paid_at=timezone.now())
     audit.record(
         "seva.paid", tenant=tenant, actor=actor, obj=booking, metadata={"mode": payment.mode}
     )
     return booking
+
+
+def _confirm(booking: SevaBooking, *, mode: str, reference: str, paid_at: Any) -> None:
+    booking.payment_mode = mode
+    booking.payment_reference = reference.strip()[:80]
+    booking.paid_at = paid_at
+    booking.hold_expires_at = None
+    booking.save(
+        update_fields=[
+            "status",
+            "payment_mode",
+            "payment_reference",
+            "paid_at",
+            "hold_expires_at",
+            "updated_at",
+        ]
+    )
+    from apps.receipts.services import issue_for_booking
+
+    issue_for_booking(booking)
+
+
+def confirm_paid(
+    *, tenant: Tenant, booking_id: Any, mode: str, reference: str, paid_at: Any
+) -> bool:
+    """Called ONLY by the payment service once money is verified (a signed gateway
+    event / API fetch, or the accounts team checking the bank). Returns False when the
+    booking is no longer waiting for payment (it lapsed or was cancelled)."""
+    with tenant_context(tenant):
+        booking = _locked(tenant, booking_id)
+        if booking.status != BookingStatus.RESERVED:
+            return False
+        _move(booking, BookingStatus.CONFIRMED)
+        _confirm(booking, mode=mode, reference=reference, paid_at=paid_at)
+    audit.record("seva.paid", tenant=tenant, obj=booking, metadata={"mode": mode})
+    return True
+
+
+def reinstate_paid(
+    *, actor: Any, tenant: Tenant, booking_id: Any, mode: str, reference: str, paid_at: Any
+) -> SevaBooking:
+    """Money for a lapsed booking arrived late: put it back if a place is still free."""
+    _require(actor, tenant, Capability.FINANCE_APPROVE)
+    with tenant_context(tenant):
+        booking = _locked(tenant, booking_id)
+        _move(booking, BookingStatus.CONFIRMED, REINSTATE)
+        instance = SevaInstance.objects.select_for_update().get(pk=booking.instance_id)
+        if instance.capacity is not None and instance.booked + booking.quantity > instance.capacity:
+            raise ValidationError(_("That day is now fully booked. Please refund instead."))
+        if booking.instance.date < timezone.localdate():
+            raise ValidationError(_("The seva date has passed. Please refund instead."))
+        instance.booked += booking.quantity
+        instance.save(update_fields=["booked"])
+        _confirm(booking, mode=mode, reference=reference, paid_at=paid_at)
+    audit.record("seva.reinstated", tenant=tenant, actor=actor, obj=booking, metadata={})
+    return booking
+
+
+def expire_hold(tenant: Tenant, booking_id: Any) -> bool:
+    """An online booking whose payment time ran out → EXPIRED; the place is freed."""
+    with transaction.atomic(), tenant_context(tenant):
+        booking = _locked(tenant, booking_id)
+        if booking.status != BookingStatus.RESERVED:
+            return False
+        _move(booking, BookingStatus.EXPIRED)
+        booking.hold_expires_at = None
+        booking.save(update_fields=["status", "hold_expires_at", "updated_at"])
+        _release(booking)
+        audit.record("seva.expired", tenant=tenant, obj=booking, metadata={"why": "payment_time"})
+    return True
+
+
+def clear_refund_due(tenant: Tenant, booking_id: Any) -> None:
+    with tenant_context(tenant):
+        SevaBooking.objects.filter(pk=as_uuid(booking_id)).update(refund_due=False)
 
 
 @transaction.atomic
@@ -360,8 +442,9 @@ def _release(booking: SevaBooking) -> None:
 
 @transaction.atomic
 def cancel(*, actor: Any, tenant: Tenant, booking_id: Any, reason: str) -> SevaBooking:
-    """Cancel and free the place. Money already received is marked for refund (the
-    refund itself is handled with online payments in Phase E); the receipt stays."""
+    """Cancel and free the place. Money already received is marked ``refund_due``;
+    the refund itself is made by the accounts team (``apps.payments``). The receipt
+    stays."""
     _require(actor, tenant, Capability.SEVA_MANAGE)
     reason = (reason or "").strip()
     if not reason:

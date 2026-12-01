@@ -1,0 +1,23 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money tenant_urls %}
+{% block title %}{% translate "All payments" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% turl 'tenant:payments' as base %}
+<div class="topbar"><div><h1>{% translate "All payments & refunds" %}</h1></div>
+  <form method="get" class="row"><label class="visually-hidden" for="q">{% translate "Search" %}</label><input id="q" name="q" value="{{ q }}" placeholder="{% translate 'Reference, UTR, name' %}"><button class="btn" type="submit">{% translate "Search" %}</button></form></div>
+{% include "console/_payments_tabs.html" %}
+{% if refunds_due %}<section class="panel"><div class="panel__head"><h2>{% translate "Refunds due" %} <span class="chip chip--warn">{{ refunds_due|length }}</span></h2></div><div class="panel__body">
+  <p class="u-muted">{% translate "Seva bookings cancelled after they were paid online." %}</p>
+  <ul class="posts">{% for p in refunds_due %}<li class="post"><div class="post__body"><b>{{ p.order.description }}</b> – {{ p.order.payer_name }}<br><small class="u-muted">{{ p.amount_paise|inr }} · {{ p.get_provider_display }} · {{ p.order.booking.cancel_reason }}</small></div><div class="post__actions"><a class="btn btn--sm btn--primary" href="{{ base }}{{ p.pk }}/">{% translate "Refund" %}</a></div></li>{% endfor %}</ul>
+</div></section>{% endif %}
+<section class="panel u-mt"><div class="panel__body">{% if rows %}<div class="table-wrap"><table class="table">
+  <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Ref" %}</th><th>{% translate "For" %}</th><th>{% translate "Amount" %}</th><th>{% translate "How" %}</th><th>{% translate "Status" %}</th></tr></thead>
+  <tbody>{% for p in rows %}<tr>
+    <td>{{ p.created_at|date:"j M, g:i A" }}</td>
+    <td><a href="{{ base }}{{ p.pk }}/">{{ p.order.reference|default:"—" }}</a></td>
+    <td>{{ p.order.description|default:_("(not linked)") }}<br><small class="u-muted">{{ p.order.payer_name }}</small></td>
+    <td><b>{{ p.amount_paise|inr }}</b>{% if p.refunded_paise %}<br><small class="u-muted">{% translate "refunded" %} {{ p.refunded_paise|inr }}</small>{% endif %}</td>
+    <td>{{ p.get_provider_display }}{% if p.bank_reference %}<br><small class="u-muted">UTR {{ p.bank_reference }}</small>{% endif %}</td>
+    <td>{% include "console/_payment_status.html" %}</td>
+  </tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">{% translate "No payments yet." %}</p>{% endif %}</div></section>
+{% endblock %}

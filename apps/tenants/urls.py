@@ -9,6 +9,8 @@ from apps.documents import views as document_views
 from apps.donations import views as donation_views
 from apps.integrations import views as integration_views
 from apps.onboarding import views as onboarding_views
+from apps.payments import public_views as pay_public
+from apps.payments import staff_views as pay_staff
 from apps.receipts import reports as report_views
 from apps.receipts import views as receipt_views
 from apps.sevas import public_views as seva_public
@@ -49,6 +51,24 @@ urlpatterns = [
         "manage/receipts/<uuid:receipt_id>/pdf/",
         receipt_views.staff_receipt_pdf,
         name="staff_receipt_pdf",
+    ),
+    # Payments (Phase E)
+    path("manage/payments/", pay_staff.verify_page, name="payments"),
+    path("manage/payments/bank/", pay_staff.bank_page, name="payments_bank"),
+    path("manage/payments/all/", pay_staff.payment_list, name="payments_all"),
+    path("manage/payments/exceptions/", pay_staff.exceptions_page, name="payments_exceptions"),
+    path("manage/payments/settings/", pay_staff.settings_page, name="payments_settings"),
+    path("manage/payments/settings/upi-qr/", pay_staff.staff_upi_qr, name="payments_qr"),
+    path("manage/payments/<uuid:payment_id>/", pay_staff.payment_detail, name="payment"),
+    path("pay/upi-qr/", pay_public.upi_qr_image, name="pay_upi_qr"),
+    path("pay/<uuid:token>/", pay_public.pay_page, name="pay"),
+    path("pay/<uuid:token>/return/", pay_public.gateway_return, name="pay_return"),
+    path("pay/<uuid:token>/qr.svg", pay_public.amount_qr, name="pay_qr"),
+    path("pay/<uuid:token>/gateway/<str:provider>/", pay_public.start_gateway, name="pay_gateway"),
+    path(
+        "pay/<uuid:token>/test-checkout/<uuid:attempt_id>/",
+        pay_public.test_checkout,
+        name="pay_test_checkout",
     ),
     path("sevas/", seva_public.seva_list, name="public_sevas"),
     path("sevas/<uuid:seva_id>/", seva_public.seva_book, name="public_seva"),

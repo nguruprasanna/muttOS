@@ -6,14 +6,17 @@ administration. The first community network is **Sri Rayaru Mutt Network**
 (`srirayaru.com/{location}`). The core stays generic: rituals, calendars, seva
 rules, tax status and governance are tenant configuration, never hard-coded.
 
-> **Status: Phase D (temple services).**
-> - Religious calendar, the seva catalogue and bookings, a 4-step counter, donations,
->   funds and campaigns, PDF receipts and reports.
+> **Status: Phase E (payments).**
+> - Devotees pay the mutt directly: UPI by the mutt's own QR code (every plan), or the
+>   mutt's own Razorpay / Cashfree account (paid plans). Signed webhooks, refunds,
+>   bank-statement matching and nightly reconciliation.
+> - Phase D: religious calendar, the seva catalogue and bookings, a 4-step counter,
+>   donations, funds and campaigns, PDF receipts and reports.
 > - Builds on Release 1: the AI Studio and its four website designs, and sign-in with
 >   Google, Microsoft or an email code.
 > Reports: [A](docs/phase-reports/phase-a.md) · [B](docs/phase-reports/phase-b.md) ·
 > [C](docs/phase-reports/phase-c.md) · [Release 1](docs/phase-reports/release-1.md) ·
-> [D](docs/phase-reports/phase-d.md).
+> [D](docs/phase-reports/phase-d.md) · [E](docs/phase-reports/phase-e.md).
 
 ## Stack
 
@@ -98,6 +101,7 @@ for using a real (free) SMTP server.
 - [Testing](docs/testing.md)
 - [Platform console and AI Studio](docs/studio.md)
 - [Temple services: calendar, sevas, donations, receipts](docs/temple-services.md)
+- [Payments: UPI, Razorpay, Cashfree, refunds, reconciliation](docs/payments.md)
 - [Websites (Wagtail)](docs/cms.md)
 - [Files, storage & Google Drive](docs/google-drive.md)
 - [Email and sign-in codes](docs/email.md)

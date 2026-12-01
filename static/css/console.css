@@ -337,3 +337,17 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -18px rgba(28
 .media-layout--wide { grid-template-columns: 1fr minmax(300px, 400px); }
 @media (max-width: 62rem) { .media-layout--wide { grid-template-columns: 1fr; } }
 .today { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 20px; }
+
+/* Payments (Phase E) */
+.chips--tabs { margin: 0 0 18px; }
+.chips--tabs .chip { padding: 6px 12px; font-size: 13.5px; text-decoration: none; }
+.chips--tabs .chip b { margin-left: 4px; }
+.facts { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 8px 18px; margin: 0; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; word-break: break-word; }
+.qr-preview { margin: 0; display: grid; gap: 6px; justify-items: start; }
+.qr-preview img { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px; object-fit: contain; }
+.qr-preview figcaption { font-size: 12.5px; color: var(--muted); }
+.menu-form form + form { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.form--settings { max-width: 680px; }
+.topbar form.row input:not([type]), .topbar form.row input[type="date"], .topbar form.row input[type="search"] {
+  min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong); font: inherit; background: #fff; color: var(--ink); }

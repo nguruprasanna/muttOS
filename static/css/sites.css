@@ -464,3 +464,33 @@ body.site[data-palette="white"][data-template] { --paper: #ffffff; --ink: #1f1b1
 .s-campaign-page__img { width: 100%; border-radius: var(--radius); }
 .s-story { font-size: 1.08rem; }
 .s-supporters { text-align: center; color: var(--muted); }
+
+/* ---------- Payments (Phase E) ---------- */
+.s-pay { max-width: 44rem; margin: 0 auto; display: grid; gap: 1.25rem; }
+.s-pay__due { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; align-items: baseline; padding: 1.25rem 1.5rem;
+  background: var(--tint); border: 1px solid var(--line); border-radius: var(--radius); }
+.s-pay__due span { color: var(--muted); font-size: .9rem; }
+.s-pay__due b { font-size: 1.35rem; }
+.s-pay__ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+.s-pay__hold { margin: 0; }
+.s-pay__method { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; display: grid; gap: .9rem; }
+.s-pay__method h2 { font-family: var(--font-head); margin: 0; }
+.s-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: .35rem; }
+.s-pay__qrs { display: flex; flex-wrap: wrap; gap: 1.25rem; justify-content: center; }
+.s-pay__qrs figure { margin: 0; display: grid; gap: .4rem; justify-items: center; }
+.s-pay__qrs img { width: min(240px, 70vw); height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; padding: .5rem; border: 1px solid var(--line); border-radius: 12px; }
+.s-pay__qrs figcaption { font-size: .85rem; color: var(--muted); }
+.s-pay__vpa { text-align: center; margin: 0; word-break: break-all; }
+.s-pay__app { text-align: center; margin: 0; }
+.s-pay__claim { display: grid; gap: .75rem; }
+.s-pay__claim input { letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.s-pay__gateways { display: flex; flex-wrap: wrap; gap: .75rem; }
+.s-notice--ok { border-color: color-mix(in srgb, #15803d 35%, var(--line)); background: #f0faf3; }
+.s-donate { max-width: 44rem; margin: 2rem auto 0; }
+.s-amounts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.s-amounts label { position: relative; padding: .6rem 1rem; border: 2px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; font-weight: 600; }
+.s-amounts input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.s-amounts label:has(input:checked) { border-color: var(--primary); background: var(--tint); }
+.s-amounts label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.s-check { display: flex; gap: .6rem; align-items: flex-start; }
+.s-check input { width: 1.25rem; height: 1.25rem; margin-top: .2rem; flex: none; }

@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="chips chips--tabs" aria-label="{% translate 'Payments' %}">
+  <a class="chip{% if tab == 'verify' %} chip--ok{% endif %}" href="{% if tab == 'verify' %}./{% else %}{{ base }}{% endif %}" {% if tab == 'verify' %}aria-current="page"{% endif %}>{% translate "To check" %}{% if to_verify %} <b>{{ to_verify }}</b>{% endif %}</a>
+  <a class="chip{% if tab == 'bank' %} chip--ok{% endif %}" href="{{ base }}bank/" {% if tab == 'bank' %}aria-current="page"{% endif %}>{% translate "Bank" %}{% if unlinked %} <b>{{ unlinked }}</b>{% endif %}</a>
+  <a class="chip{% if tab == 'list' %} chip--ok{% endif %}" href="{{ base }}all/" {% if tab == 'list' %}aria-current="page"{% endif %}>{% translate "All payments & refunds" %}</a>
+  <a class="chip{% if tab == 'exceptions' %} chip--ok{% endif %}" href="{{ base }}exceptions/" {% if tab == 'exceptions' %}aria-current="page"{% endif %}>{% translate "Needs attention" %}{% if open_exceptions %} <b>{{ open_exceptions }}</b>{% endif %}</a>
+  {% if can_configure %}<a class="chip{% if tab == 'settings' %} chip--ok{% endif %}" href="{{ base }}settings/" {% if tab == 'settings' %}aria-current="page"{% endif %}>{% translate "Settings" %}</a>{% endif %}
+</nav>

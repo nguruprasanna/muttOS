@@ -56,11 +56,11 @@ Money is integer paise.
   |---|---|---|
   | `COUNTER` | `seva.operate` | Paid now (cash, UPI, card, cheque, bank transfer); CONFIRMED with a receipt |
   | `PHONE` | `seva.operate` | Place held; RESERVED until paid at the counter |
-  | `WEBSITE` | Anyone | Free sevas only, until online payment exists (Phase E). Paid sevas show "Book at the mutt" with the next dates |
+  | `WEBSITE` | Anyone | Free sevas are confirmed at once. Paid sevas are RESERVED for 30 minutes while the devotee pays (UPI or gateway, see [payments.md](payments.md)); without a payment method they show "Book at the mutt" |
 
   Payment is never inferred from a browser.
 - **Cancelling (`seva.manage`)** frees the place. A paid booking is marked
-  `refund_due` (the refund itself is Phase E) and its receipt stays valid.
+  `refund_due` (refunded by the accounts team in Payments, see [payments.md](payments.md)) and its receipt stays valid.
 - **Expiry:** unpaid reservations expire after their day (Celery beat, hourly).
 
 ## Counter (`/{slug}/manage/counter/`)

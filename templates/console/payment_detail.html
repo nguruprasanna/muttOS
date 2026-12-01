@@ -1,0 +1,32 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money tenant_urls %}
+{% block title %}{% translate "Payment" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% turl 'tenant:payments' as base %}
+<div class="topbar"><div><h1>{{ payment.amount_paise|inr }} · {{ payment.get_provider_display }}</h1><p>{{ payment.order.description|default:_("Not linked to an order") }}</p></div><div class="row"><a class="btn" href="{{ base }}all/">{% translate "All payments" %}</a></div></div>
+{% with p=payment %}<p>{% include "console/_payment_status.html" %}</p>{% endwith %}
+<section class="panel"><div class="panel__body"><dl class="facts">
+  <dt>{% translate "Reference" %}</dt><dd>{{ payment.order.reference|default:"—" }}</dd>
+  <dt>{% translate "From" %}</dt><dd>{{ payment.order.payer_name }} {{ payment.order.payer_phone }}</dd>
+  <dt>{% translate "Payment id" %}</dt><dd><code>{{ payment.provider_payment_id }}</code></dd>
+  {% if payment.bank_reference %}<dt>UTR</dt><dd><code>{{ payment.bank_reference }}</code></dd>{% endif %}
+  <dt>{% translate "Received" %}</dt><dd>{{ payment.captured_at|date:"j M Y, g:i A"|default:"—" }}{% if payment.verified_by %} · {% blocktranslate with who=payment.verified_by.email %}checked by {{ who }}{% endblocktranslate %}{% endif %}</dd>
+  <dt>{% translate "In the bank" %}</dt><dd>{% if payment.settlement %}{{ payment.settled_at|date:"j M Y" }} · {% translate "payout" %} {{ payment.settlement.utr }}{% elif credit %}{{ credit.credited_on|date:"j M Y" }} ({% translate "bank statement" %}){% elif payment.settled_at %}{{ payment.settled_at|date:"j M Y" }}{% else %}{% translate "not yet seen" %}{% endif %}</dd>
+  {% if payment.order.booking %}<dt>{% translate "Booking" %}</dt><dd>{{ payment.order.booking.get_status_display }}{% if payment.order.booking.receipt %} · <a href="../../receipts/{{ payment.order.booking.receipt.pk }}/">{{ payment.order.booking.receipt.number }}</a>{% endif %}</dd>{% endif %}
+  {% if payment.order.donation %}<dt>{% translate "Donation" %}</dt><dd>{{ payment.order.donation.get_status_display }}{% if payment.order.donation.receipt %} · <a href="../../receipts/{{ payment.order.donation.receipt.pk }}/">{{ payment.order.donation.receipt.number }}</a>{% endif %}</dd>{% endif %}
+</dl></div></section>
+{% if exceptions %}<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Needs attention" %}</h2></div><div class="panel__body"><ul class="posts">{% for e in exceptions %}<li class="post"><div class="post__body"><b>{{ e.get_kind_display }}</b><br><small>{{ e.detail }}</small></div><div class="post__actions">{% if e.status == "OPEN" %}<a class="btn btn--sm" href="{{ base }}exceptions/">{% translate "Open" %}</a>{% else %}<span class="chip chip--ok">{% translate "Resolved" %}</span>{% endif %}</div></li>{% endfor %}</ul></div></section>{% endif %}
+<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Refunds" %}</h2></div><div class="panel__body">
+  {% if refunds %}<div class="table-wrap"><table class="table"><tbody>{% for r in refunds %}<tr><td>{{ r.created_at|date:"j M, g:i A" }}</td><td><b>{{ r.amount_paise|inr }}</b></td><td>{% if r.status == "PROCESSED" %}<span class="chip chip--ok">{{ r.get_status_display }}</span>{% elif r.status == "FAILED" %}<span class="chip chip--bad">{{ r.get_status_display }}</span>{% else %}<span class="chip chip--warn">{{ r.get_status_display }}</span>{% endif %}</td><td>{{ r.reason }}{% if r.reference %}<br><small class="u-muted">{{ r.reference }}</small>{% endif %}</td><td><small class="u-muted">{{ r.requested_by.email }}</small></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% if can_approve and payment.refundable_paise %}
+  <form method="post" class="form u-mt">{% csrf_token %}<input type="hidden" name="key" value="{{ refund_key }}">
+    {% if payment.order.booking and payment.order.booking.status == "CONFIRMED" %}<p class="u-muted">{% translate "To refund a confirmed seva, cancel the booking first (Seva bookings)." %}</p>{% endif %}
+    <div class="form--2">
+      <div class="field"><label for="amount">{% translate "Amount to refund (₹)" %}</label><input id="amount" name="amount" type="number" min="1" step="0.01" max="{% widthratio payment.refundable_paise 100 1 %}" value="{% widthratio payment.refundable_paise 100 1 %}" required></div>
+      <div class="field"><label for="reason">{% translate "Reason" %}</label><input id="reason" name="reason" maxlength="200" required></div>
+      {% if payment.provider == "UPI_DIRECT" %}<div class="field"><label for="reference">{% translate "UTR of the money sent back" %}</label><input id="reference" name="reference" maxlength="80" required><span class="help">{% translate "Direct UPI money is refunded from the mutt's own bank / UPI app first; record it here." %}</span></div>{% endif %}
+    </div>
+    <div><button class="btn btn--primary" type="submit">{% if payment.provider == "UPI_DIRECT" %}{% translate "Record the refund" %}{% else %}{% blocktranslate with gw=payment.get_provider_display %}Refund through {{ gw }}{% endblocktranslate %}{% endif %}</button></div>
+  </form>{% elif not refunds %}<p class="empty">{% translate "No refunds." %}</p>{% endif %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block eyebrow %}<p class="s-eyebrow">{{ order.description }}</p>{% endblock %}
+{% block page_content %}
+<div class="s-pay">
+  <div class="s-pay__due">
+    <span>{% translate "Amount" %}</span><b>{{ order.amount_paise|inr }}</b>
+    <span>{% translate "Reference" %}</span><b class="s-pay__ref">{{ order.reference }}</b>
+  </div>
+
+  {% if order.status == "PAID" %}
+    <div class="s-notice s-notice--ok">
+      <h2>{% translate "Received with thanks 🙏" %}</h2>
+      <p>{% if order.purpose == "SEVA" %}{% translate "Your seva is confirmed." %}{% else %}{% translate "Your offering has been received." %}{% endif %}</p>
+      {% if receipt %}<p><a class="s-btn s-btn--primary" href="/r/{{ receipt.public_token }}/">{% translate "View your receipt" %}</a></p>{% endif %}
+    </div>
+  {% elif pending_claim %}
+    <div class="s-notice">
+      <h2>{% translate "Thank you – we are checking" %}</h2>
+      <p>{% blocktranslate with utr=pending_claim.claimed_utr %}You told us UPI transaction {{ utr }}. The mutt confirms once the money reaches its account, usually within a day. Your place is kept until then.{% endblocktranslate %}</p>
+      {% if order.payer_email %}<p class="s-fine">{% translate "The receipt will be emailed to you. You can also come back to this page." %}</p>{% else %}<p class="s-fine">{% translate "Please keep this page's address to see your receipt later." %}</p>{% endif %}
+    </div>
+  {% elif reason %}
+    <div class="s-notice"><h2>{% translate "This cannot be paid now" %}</h2><p>{{ reason }}</p></div>
+  {% else %}
+    {% if order.purpose == "SEVA" %}<p class="s-fine s-pay__hold">{% blocktranslate with t=order.expires_at|time:"g:i A" %}Your place is held until {{ t }}. Please pay before then.{% endblocktranslate %}</p>{% endif %}
+    {% if rejected %}<p class="s-message s-message--error" role="alert">{% blocktranslate with utr=rejected.claimed_utr %}The mutt could not find UPI transaction {{ utr }} in its account. Please check the number, or pay again.{% endblocktranslate %}</p>{% endif %}
+
+    {% if upi %}
+    <section class="s-pay__method" aria-labelledby="upi-h">
+      <h2 id="upi-h">{% translate "Pay by UPI" %}</h2>
+      <ol class="s-steps">
+        <li>{% translate "Scan the QR code with any UPI app (Google Pay, PhonePe, Paytm, BHIM…)." %}</li>
+        <li>{% blocktranslate with amt=order.amount_paise|inr %}Pay exactly <b>{{ amt }}</b>.{% endblocktranslate %} {% blocktranslate with ref=order.reference %}If the app lets you add a note, write <b>{{ ref }}</b>.{% endblocktranslate %}</li>
+        <li>{% translate "Enter the 12-digit UPI transaction ID (UTR) below." %}</li>
+      </ol>
+      <div class="s-pay__qrs">
+        {% if upi.qr_with_amount and upi.upi_id %}<figure><img src="{{ pay_url }}qr.svg" width="240" height="240" alt="{% translate "UPI QR code with the amount filled in" %}"><figcaption>{% translate "Amount filled in" %}</figcaption></figure>{% endif %}
+        {% if upi.has_qr %}<figure><img src="../upi-qr/" width="240" height="240" alt="{% translate "The mutt's UPI QR code" %}"><figcaption>{% if upi.qr_with_amount %}{% translate "Or the mutt's own QR (enter the amount)" %}{% else %}{% translate "The mutt's UPI QR code" %}{% endif %}</figcaption></figure>{% endif %}
+      </div>
+      {% if upi.upi_id %}<p class="s-pay__vpa">{% translate "UPI ID" %}: <b>{{ upi.upi_id }}</b>{% if upi.payee_name %} ({{ upi.payee_name }}){% endif %}</p>
+        {% if upi_link %}<p class="s-pay__app"><a class="s-btn" href="{{ upi_link }}">{% translate "Open my UPI app" %}</a> <small class="s-fine">{% translate "On a phone" %}</small></p>{% endif %}{% endif %}
+      {% if upi.instructions %}<p class="s-fine">{{ upi.instructions }}</p>{% endif %}
+      <form method="post" class="s-form s-pay__claim">{% csrf_token %}
+        <div class="s-field"><label for="utr">{% translate "UPI transaction ID (UTR)" %}</label>
+          <input id="utr" name="utr" inputmode="numeric" autocomplete="off" pattern="[0-9 ]{12,15}" maxlength="15" required placeholder="123456789012"></div>
+        <button class="s-btn s-btn--primary" type="submit">{% translate "I have paid" %}</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if gateways %}
+    <section class="s-pay__method" aria-labelledby="gw-h">
+      <h2 id="gw-h">{% if upi %}{% translate "Or pay online" %}{% else %}{% translate "Pay online" %}{% endif %}</h2>
+      <p class="s-fine">{% translate "UPI, cards and net banking on a secure payment page. The money goes straight to the mutt." %}</p>
+      <div class="s-pay__gateways">{% for g in gateways %}
+        <form method="post" action="{{ pay_url }}gateway/{{ g.provider }}/">{% csrf_token %}<button class="s-btn s-btn--primary" type="submit">{% blocktranslate with gw=g.get_provider_display %}Pay with {{ gw }}{% endblocktranslate %}</button></form>
+      {% endfor %}</div>
+    </section>
+    {% endif %}
+
+    {% if not upi and not gateways %}<div class="s-notice"><p>{% translate "Online payment is not available just now. Please pay at the mutt counter." %}</p></div>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

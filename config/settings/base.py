@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from celery.schedules import crontab
+
 from apps.core.env import env, env_bool, env_int, env_list
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -56,6 +58,7 @@ INSTALLED_APPS = [
     "apps.campaigns",
     "apps.donations",
     "apps.receipts",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -136,8 +139,26 @@ CELERY_BEAT_SCHEDULE = {
     "worker-heartbeat": {"task": "core.heartbeat", "schedule": 60.0},
     "drive-health": {"task": "integrations.check_all_drive_connections", "schedule": 6 * 3600.0},
     "seva-expire-unpaid": {"task": "sevas.expire_unpaid", "schedule": 3600.0},
+    "payments-expire-holds": {"task": "payments.expire_holds", "schedule": 300.0},
+    "payments-reconcile": {
+        "task": "payments.reconcile_all",
+        "schedule": crontab(hour=2, minute=30),  # nightly, after gateway payout reports
+    },
 }
 WORKER_HEARTBEAT_MAX_AGE_SECONDS = 300
+
+# --- Payments (each mutt is paid directly; see docs/payments.md) ---------------
+# How long a website booking holds its place while the devotee pays online.
+PAYMENT_HOLD_MINUTES = env_int("PAYMENT_HOLD_MINUTES", 30)
+# Donation orders (no place to hold) stay payable this long.
+PAYMENT_DONATION_ORDER_HOURS = 24
+# The built-in test gateway: never in production.
+PAYMENTS_MOCK_ENABLED = env_bool("PAYMENTS_MOCK_ENABLED", DEBUG)
+# Gateway API timeouts (seconds) and the largest webhook body accepted.
+PAYMENT_HTTP_TIMEOUT = 15.0
+PAYMENT_WEBHOOK_MAX_BYTES = 256 * 1024
+# A captured gateway payment not paid out to the bank after this many days → exception.
+PAYMENT_SETTLEMENT_GRACE_DAYS = 5
 
 # --- Auth / sessions ----------------------------------------------------------
 AUTH_PASSWORD_VALIDATORS = [

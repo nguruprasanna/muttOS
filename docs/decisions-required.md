@@ -59,10 +59,24 @@ an ADR.
 | D1 | **80G receipt wording**: confirm with a CA the exact statement printed when a mutt is 80G-approved, and whether Form 10BE needs extra fields (donor address, PAN rules) | Current text states only what the mutt recorded (approval, URN, validity, PANs). Never printed on seva payments or foreign contributions |
 | D2 | **PDF receipts in Kannada / Tamil / Telugu**: embed Noto fonts with complex-script shaping (WeasyPrint or HarfBuzz) so names print in their own script | The web receipt shows the original script. The PDF replaces non-Latin letters |
 | D3 | **Receipt numbering**: is one series per mutt per financial year right, or do mutts need separate series (sevas vs donations, per counter)? | One gapless series per FY: `2026-27/00001` |
-| D4 | **Refunds** for cancelled paid sevas: who approves, cash or online, and time limits | Marked `refund_due`; handled with payments in Phase E |
+| D4 | **Refunds** for cancelled paid sevas: who approves, cash or online, and time limits | Phase E: refunds need accounts approval (`finance.approve`); partial or full; the booking must be cancelled first. **Still open:** time limits and cancellation charges per mutt |
 | D5 | **Devotee data retention** and consent wording (DPDP): how long to keep phone numbers, gotra and nakshatra, and whether to ask consent at the counter | Kept; messages beyond receipts only with consent (`accepts_messages`) |
 | D6 | **Matha Panchanga** (see B5): may mutts import the official Panchanga file, and in which format? | CSV/ICS import exists. The platform never calculates dates |
 | D7 | **Seva rules** such as no sevas on Ekadashi or eclipses: confirmed per mutt, never assumed | Configured per seva (tags) and per date (calendar). Defaults allow sevas |
+
+## Raised during Phase E
+
+| # | Decision | Notes |
+|---|---|---|
+| E1 | **Amount-filled UPI QR**: may the platform generate a QR (NPCI `upi://pay` link) from the mutt's UPI ID? Some UPI IDs (personal or non-merchant) may refuse amounts or show warnings | Off by default; the mutt's own uploaded QR is always shown. Check with the mutt's bank |
+| E2 | **Bank statement formats**: which banks do the pilot mutts use? The CSV parser finds Date / Credit / Narration / Ref columns by common names | Tested with HDFC/SBI-style layouts. A per-bank column mapping can be added when a real export fails |
+| E3 | **Payment-aggregator classification**: mutts use their own Razorpay/Cashfree merchant accounts and their own UPI QR, so the platform never receives the money. Confirm with the providers and counsel that this model needs no PA licence and suits religious institutions | Nothing is split or routed through the platform. Razorpay Route / Cashfree Easy Split are not used |
+| E4 | **Online donation declaration**: the donate form asks the donor to confirm "from my own funds in India (not a foreign contribution)". Confirm the wording with a CA; decide whether NRIs paying from Indian (NRO/NRE) accounts are allowed | Online donations are recorded as domestic only. Foreign contributions remain counter-only with a recorded FCRA basis |
+| E5 | **Refunds of direct UPI money**: the mutt sends the money back itself and records the UTR. Who may do this, and is a second approver needed above an amount? | Accounts approval only; no amount threshold yet |
+| E6 | **Receipts for refunded payments**: should a fully refunded seva's receipt be marked void (it stays valid today, with the refund recorded separately)? Refunded donations are voided | Seva receipts stay valid; the refund appears in Payments |
+| E7 | **Gateway fees**: who bears gateway charges (mutt, or added to the devotee's amount)? | The devotee pays the listed amount; fees are deducted by the gateway at settlement and recorded |
+| E9 | **Plan billing** (the mutt paying the Sri Rayaru team for a paid plan): which account receives it, invoices/GST, and whether to automate renewals | Not built. Platform admins assign plans and "paid until" dates by hand. Phase E covers only devotees paying mutts |
+| E8 | **Hold time** for online seva payment (`PAYMENT_HOLD_MINUTES`, 30) and how long a UPI claim may hold a place unverified | 30 minutes; a UPI claim holds the place until checked or until the day passes |
 
 ## Never decided in code (needs a CA or lawyer)
 

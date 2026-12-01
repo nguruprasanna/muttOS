@@ -20,6 +20,9 @@ class StoragePlan(models.Model):
     storage_quota_bytes = models.PositiveBigIntegerField(_("server storage"))
     max_upload_bytes = models.PositiveBigIntegerField(_("largest single file"))
     allow_video = models.BooleanField(_("videos allowed"), default=True)
+    # Razorpay / Cashfree checkout (the mutt's own merchant account). Direct UPI by
+    # QR / UPI ID is available on every plan.
+    allow_gateways = models.BooleanField(_("online payment gateways"), default=False)
     is_default = models.BooleanField(_("default for new mutts"), default=False)
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)

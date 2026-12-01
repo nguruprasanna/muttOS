@@ -14,6 +14,7 @@ from wagtail.documents import urls as wagtaildocs_urls
 from apps.cms.views import no_global_serve
 from apps.core import health
 from apps.core.views import home
+from apps.payments import public_views as payment_views
 from apps.receipts import views as receipt_views
 from apps.tenants.routing import TenantSlugConverter
 
@@ -23,6 +24,11 @@ urlpatterns = [
     path("", home, name="home"),
     path("healthz/", include(health.urlpatterns)),
     path("accounts/", include("apps.identity.urls")),
+    path(
+        "webhooks/payments/<str:provider>/<uuid:account_id>/",
+        payment_views.webhook,
+        name="payment_webhook",
+    ),
     path("r/<uuid:token>/", receipt_views.public_receipt, name="public_receipt"),
     path("r/<uuid:token>/pdf/", receipt_views.public_receipt_pdf, name="public_receipt_pdf"),
     path("", include("apps.onboarding.urls")),

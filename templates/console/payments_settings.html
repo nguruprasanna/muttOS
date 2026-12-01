@@ -1,0 +1,31 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n tenant_urls %}
+{% block title %}{% translate "Payment settings" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% turl 'tenant:payments' as base %}
+<div class="topbar"><div><h1>{% translate "Payment settings" %}</h1><p>{% translate "Devotees pay the mutt's own account. The Sri Rayaru platform never holds the mutt's money." %}</p></div></div>
+{% include "console/_payments_tabs.html" %}
+<div class="role-note" role="note"><div><b>{% translate "Changes are emailed to every owner and accounts approver." %}</b><br>{% translate "So nobody can quietly redirect devotees' money. You may be asked to sign in again before saving." %}</div></div>
+<form method="post" enctype="multipart/form-data" class="panel">{% csrf_token %}<input type="hidden" name="which" value="upi">
+  <div class="panel__head"><h2>{% translate "UPI (every plan)" %}</h2>{% if upi.enabled %}<span class="chip chip--ok">{% translate "On" %}</span>{% else %}<span class="chip">{% translate "Off" %}</span>{% endif %}</div>
+  <div class="panel__body form form--settings">
+    {% with form=upi_form %}{% include "console/_form.html" %}{% endwith %}
+    {% if upi.has_qr %}<figure class="qr-preview"><img src="{{ base }}settings/upi-qr/" width="160" height="160" alt="{% translate 'Current UPI QR code' %}"><figcaption>{% translate "Current QR code" %}</figcaption></figure>{% endif %}
+  </div>
+  <div class="panel__body"><p class="u-muted">{% translate "Devotees scan the QR, pay, and enter the UPI transaction ID. Your accounts team confirms each one against the bank (Payments → To check), or imports the bank statement to confirm them all at once." %}</p><button class="btn btn--primary" type="submit">{% translate "Save UPI settings" %}</button></div>
+</form>
+{% for g in gateways %}
+<form method="post" class="panel u-mt" autocomplete="off">{% csrf_token %}<input type="hidden" name="which" value="{{ g.provider }}">
+  <div class="panel__head"><h2>{{ g.label }}</h2>{% if g.account.enabled %}<span class="chip chip--ok">{% translate "On" %} · {{ g.account.get_mode_display }}</span>{% else %}<span class="chip">{% translate "Off" %}</span>{% endif %}</div>
+  {% if g.provider != "MOCK" and not gateways_allowed %}<div class="panel__body"><p class="u-muted">{% translate "Available on paid plans. Please contact the Sri Rayaru team to upgrade." %}</p></div>{% else %}
+  <div class="panel__body form form--settings">
+    {% if g.provider == "MOCK" %}<p class="u-muted">{% translate "Development only: a pretend gateway to try the whole flow. It is refused on the live platform." %}</p>{% else %}
+    <p class="u-muted">{% blocktranslate with gw=g.label %}Use the mutt's OWN {{ gw }} merchant account, so money settles straight to the mutt's bank. Start in test mode.{% endblocktranslate %}</p>{% endif %}
+    {% with form=g.form %}{% include "console/_form.html" %}{% endwith %}
+    {% if g.account and g.provider != "MOCK" %}<div class="field"><label for="wh-{{ g.provider }}">{% translate "Webhook URL (paste into the gateway's dashboard)" %}</label><input id="wh-{{ g.provider }}" readonly value="{{ g.webhook_url }}"><span class="help">{% if g.provider == "RAZORPAY" %}{% translate "Events: payment_link.paid, refund.processed, refund.failed." %}{% else %}{% translate "Cashfree sends payment-link events to this address automatically; also add it for refund events." %}{% endif %}</span></div>
+    <p class="u-muted">{% if g.account.has_secret %}{% translate "A secret is saved." %}{% else %}{% translate "No secret saved yet." %}{% endif %}</p>{% endif %}
+  </div>
+  <div class="panel__body"><button class="btn btn--primary" type="submit">{% translate "Save" %}</button></div>{% endif %}
+</form>
+{% endfor %}
+{% endblock %}

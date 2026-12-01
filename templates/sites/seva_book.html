@@ -21,13 +21,14 @@
         {% elif f.kind == "DATE" %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" type="date" {% if f.required %}required{% endif %}>
         {% else %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" maxlength="200" {% if f.required %}required{% endif %}>{% endif %}</div>{% endfor %}
     </fieldset>
-    <button class="s-btn s-btn--primary s-btn--block" type="submit">{% translate "Book this seva" %}</button>
+    <button class="s-btn s-btn--primary s-btn--block" type="submit">{% if seva.amount_paise %}{% translate "Book and pay" %}{% else %}{% translate "Book this seva" %}{% endif %}</button>
+    {% if seva.amount_paise %}<p class="s-fine">{% blocktranslate with amt=seva.amount_paise|inr %}{{ amt }} per seva. Your place is held while you pay; the money goes straight to the mutt.{% endblocktranslate %}</p>{% endif %}
     <p class="s-fine">{% translate "We use your mobile number and email only for this booking and its receipt." %}</p>
   </form>
   {% else %}
   <div class="s-notice">
     <h2>{% translate "Book at the mutt" %}</h2>
-    <p>{% translate "Online payment is not available yet. Please book this seva at the mutt counter." %}</p>
+    <p>{% if not seva.online %}{% translate "This seva is booked at the mutt counter." %}{% else %}{% translate "Online payment is not available yet. Please book this seva at the mutt counter." %}{% endif %}</p>
     {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}
     {% if site.visit.address %}<p>{{ site.visit.address|linebreaksbr }}</p>{% endif %}
     <h3>{% translate "Upcoming dates" %}</h3>

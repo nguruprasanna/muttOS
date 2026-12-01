@@ -1,0 +1,32 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money tenant_urls %}
+{% block title %}{% translate "Payments" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% turl 'tenant:payments' as base %}
+<div class="topbar"><div><h1>{% translate "Payments" %}</h1><p>{% translate "Devotees pay the mutt directly. Check each UPI payment against the bank before it is confirmed." %}</p></div></div>
+{% include "console/_payments_tabs.html" %}
+{% if not methods %}<div class="role-note" role="note"><div><b>{% translate "Online payment is switched off." %}</b><br>{% if can_configure %}{% translate "Add the mutt's UPI QR code in Settings to take seva bookings and donations online." %}{% else %}{% translate "The owner or accounts approver can switch it on in Payments → Settings." %}{% endif %}</div></div>{% endif %}
+<section class="panel">
+  <div class="panel__head"><h2>{% translate "UPI payments to check" %} <span class="chip">{{ claims|length }}</span></h2></div>
+  <div class="panel__body">
+    <p class="u-muted">{% translate "Open the mutt's bank app or statement. If a credit with this UTR and amount is there, mark it received; the receipt goes to the devotee at once. Importing the bank statement (Bank tab) does this automatically." %}</p>
+    {% if claims %}<div class="table-wrap"><table class="table">
+    <thead><tr><th>{% translate "Told us at" %}</th><th>{% translate "UTR" %}</th><th>{% translate "Amount" %}</th><th>{% translate "For" %}</th><th>{% translate "From" %}</th><th><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
+    <tbody>{% for c in claims %}<tr>
+      <td>{{ c.claimed_at|date:"j M, g:i A" }}</td>
+      <td><code>{{ c.claimed_utr }}</code></td>
+      <td><b>{{ c.order.amount_paise|inr }}</b></td>
+      <td>{{ c.order.description }}<br><small class="u-muted">{% translate "Ref" %} {{ c.order.reference }}{% if c.order.booking and c.order.booking.status != "RESERVED" %} · <span class="chip chip--warn">{{ c.order.booking.get_status_display }}</span>{% endif %}</small></td>
+      <td>{{ c.order.payer_name }}<br><small class="u-muted">{{ c.order.payer_phone }}</small></td>
+      <td>{% if can_verify %}<div class="row">
+        <form method="post">{% csrf_token %}<input type="hidden" name="attempt" value="{{ c.pk }}"><button class="btn btn--primary btn--sm" name="action" value="verify" type="submit">{% translate "Received" %}</button></form>
+        <details class="inline-menu"><summary class="btn btn--sm btn--ghost">{% translate "Not received" %}</summary><form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="attempt" value="{{ c.pk }}"><div class="field"><label for="n-{{ c.pk }}">{% translate "Why" %}</label><input id="n-{{ c.pk }}" name="note" required maxlength="200" value="{% translate 'Not found in the bank' %}"></div><button class="btn" name="action" value="reject" type="submit">{% translate "Mark not received" %}</button></form></details>
+      </div>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">{% translate "Nothing to check. 🙏" %}</p>{% endif %}
+  </div>
+</section>
+{% if recent %}<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Recently checked" %}</h2></div><div class="panel__body"><div class="table-wrap"><table class="table">
+  <tbody>{% for c in recent %}<tr><td>{{ c.reviewed_at|date:"j M, g:i A" }}</td><td><code>{{ c.claimed_utr }}</code></td><td>{{ c.order.amount_paise|inr }}</td><td>{{ c.order.description }}</td>
+  <td>{% if c.status == "VERIFIED" %}<span class="chip chip--ok">{% translate "Received" %}</span>{% else %}<span class="chip chip--bad">{% translate "Not received" %}</span> <small class="u-muted">{{ c.review_note }}</small>{% endif %}</td><td><small class="u-muted">{{ c.reviewed_by.email|default:_("bank statement") }}</small></td></tr>{% endfor %}</tbody>
+</table></div></div></section>{% endif %}
+{% endblock %}

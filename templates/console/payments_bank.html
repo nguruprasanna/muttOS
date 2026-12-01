@@ -1,0 +1,46 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money tenant_urls %}
+{% block title %}{% translate "Bank" %} · {% translate "Payments" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% turl 'tenant:payments' as base %}
+<div class="topbar"><div><h1>{% translate "Bank" %}</h1><p>{% translate "Money that reached the mutt's account. Link each credit to what it was for." %}</p></div></div>
+{% include "console/_payments_tabs.html" %}
+{% if can_verify %}<div class="grid grid--2">
+  <form method="post" enctype="multipart/form-data" class="panel">{% csrf_token %}<input type="hidden" name="action" value="import">
+    <div class="panel__head"><h2>{% translate "Import the bank statement" %}</h2></div>
+    <div class="panel__body form">
+      <p class="u-muted">{% translate "Download the statement from net banking as CSV (Excel/CSV option) and upload it. Credits matching a devotee's UPI transaction ID and amount are confirmed automatically. Importing the same statement twice is safe." %}</p>
+      <div class="field"><label for="statement">{% translate "Statement file (.csv)" %}</label><input id="statement" type="file" name="statement" accept=".csv,text/csv" required></div>
+      <div><button class="btn btn--primary" type="submit">{% translate "Import" %}</button></div>
+    </div></form>
+  <form method="post" class="panel">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <div class="panel__head"><h2>{% translate "Add one payment by hand" %}</h2></div>
+    <div class="panel__body form">{% include "console/_form.html" %}<div><button class="btn" type="submit">{% translate "Add" %}</button></div></div></form>
+</div>{% endif %}
+<section class="panel u-mt">
+  <div class="panel__head"><h2>{% translate "Not linked yet" %} <span class="chip">{{ credits|length }}</span></h2></div>
+  <div class="panel__body">{% if credits %}<ul class="posts">{% for c in credits %}
+    <li class="post"><div class="post__body"><b>{{ c.amount_paise|inr }}</b> · {{ c.credited_on|date:"j M Y" }}{% if c.utr %} · <code>{{ c.utr }}</code>{% endif %}<br><small class="u-muted">{{ c.narration|default:c.get_source_display }}</small></div>
+      {% if can_verify %}<div class="post__actions">
+        <details class="inline-menu"><summary class="btn btn--sm btn--primary">{% translate "Link" %}</summary>
+          <div class="menu-form">
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><input type="hidden" name="credit" value="{{ c.pk }}">
+              <div class="field"><label for="ref-{{ c.pk }}">{% translate "Payment reference code" %}</label><input id="ref-{{ c.pk }}" name="reference" maxlength="12" placeholder="AB12CD34" required></div>
+              <button class="btn btn--sm" type="submit">{% translate "Link to this payment" %}</button></form>
+            {% if waiting %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><input type="hidden" name="credit" value="{{ c.pk }}">
+              <div class="field"><label for="bk-{{ c.pk }}">{% translate "Or a seva booking waiting for payment" %}</label><select id="bk-{{ c.pk }}" name="booking" required><option value="">—</option>{% for b in waiting %}<option value="{{ b.pk }}">{{ b.instance.date|date:"j M" }} · {{ b.seva_name }} · {{ b.devotee_name }} · {{ b.amount_paise|inr }}</option>{% endfor %}</select></div>
+              <button class="btn btn--sm" type="submit">{% translate "Confirm this booking" %}</button></form>{% endif %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><input type="hidden" name="credit" value="{{ c.pk }}">
+              <div class="field"><label for="fd-{{ c.pk }}">{% translate "Or a donation to" %}</label><select id="fd-{{ c.pk }}" name="fund" required>{% for f in funds %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select></div>
+              <div class="field"><label for="dn-{{ c.pk }}">{% translate "Donor name" %}</label><input id="dn-{{ c.pk }}" name="donor_name" maxlength="150"></div>
+              <div class="field"><label for="dp-{{ c.pk }}">{% translate "Donor mobile (optional)" %}</label><input id="dp-{{ c.pk }}" name="donor_phone" maxlength="20"></div>
+              <button class="btn btn--sm" type="submit">{% translate "Record donation" %}</button></form>
+          </div></details>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ignore"><input type="hidden" name="credit" value="{{ c.pk }}"><button class="btn btn--sm btn--ghost" type="submit">{% translate "Not a devotee payment" %}</button></form>
+      </div>{% endif %}
+    </li>{% endfor %}</ul>{% else %}<p class="empty">{% translate "Every credit is linked." %}</p>{% endif %}</div>
+</section>
+{% if linked %}<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Recently linked" %}</h2></div><div class="panel__body"><div class="table-wrap"><table class="table"><tbody>
+  {% for c in linked %}<tr><td>{{ c.credited_on|date:"j M" }}</td><td>{{ c.amount_paise|inr }}</td><td><code>{{ c.utr }}</code></td><td><a href="{{ base }}{{ c.payment.pk }}/">{{ c.payment.order.description|default:_("Payment") }}</a></td></tr>{% endfor %}
+</tbody></table></div></div></section>{% endif %}
+{% endblock %}

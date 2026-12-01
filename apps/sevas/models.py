@@ -173,6 +173,7 @@ class PaymentMode(models.TextChoices):
     CARD = "CARD", _("Card")
     CHEQUE = "CHEQUE", _("Cheque")
     BANK_TRANSFER = "BANK_TRANSFER", _("Bank transfer")
+    ONLINE = "ONLINE", _("Online payment")
     FREE = "FREE", _("No payment (free)")
 
 
@@ -200,7 +201,9 @@ class SevaBooking(TenantOwnedModel):
     paid_at = models.DateTimeField(null=True, blank=True)
     postal_address = models.TextField(blank=True)
     cancel_reason = models.CharField(max_length=200, blank=True)
-    refund_due = models.BooleanField(default=False)  # refunds are handled in Phase E
+    refund_due = models.BooleanField(default=False)  # cancelled after payment; see payments
+    # Website bookings of paid sevas hold their place only while the devotee pays.
+    hold_expires_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

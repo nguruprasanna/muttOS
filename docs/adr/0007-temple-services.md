@@ -57,3 +57,6 @@ Online payment arrives only in Phase E.
 - PDF receipts need an embedded Indic font for names in Kannada, Tamil or Telugu
   (decision D2).
 - A mutt with several daily slots for one seva will need a schedule model later.
+
+> Update (Phase E): online payment, refunds and reconciliation now exist; see
+> [ADR 0008](0008-payments.md).

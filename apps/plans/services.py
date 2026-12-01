@@ -53,6 +53,7 @@ def ensure_default_plans() -> None:
                 "storage_quota_bytes": quota,
                 "max_upload_bytes": max_upload,
                 "allow_video": video,
+                "allow_gateways": rupees > 0,
                 "is_default": default,
                 "sort_order": order,
             },

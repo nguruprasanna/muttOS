@@ -26,6 +26,8 @@ if not _BUILD_STEP:
         raise RuntimeError("DJANGO_SECRET_KEY must be a real secret (40+ chars) in production")
     if OTP_PROVIDER == "mock":
         raise RuntimeError("OTP_PROVIDER=mock is not allowed in production")
+    if PAYMENTS_MOCK_ENABLED:  # noqa: F405
+        raise RuntimeError("PAYMENTS_MOCK_ENABLED (the test gateway) is not allowed in production")
     if OTP_SMS_ENABLED:
         raise RuntimeError("OTP_SMS_ENABLED requires an SMS provider, which is not built yet")
     if not FIELD_ENCRYPTION_KEYS:

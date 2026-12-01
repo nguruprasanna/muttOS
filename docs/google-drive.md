@@ -41,7 +41,8 @@ our server. Existing files stay where they were stored.
 
 - **Editable:** platform admins change all values at `/platform/plans/` and can add
   plans. Each mutt's plan is assigned on its verification page, with an optional "paid
-  until" date. Online payment will set this automatically in Phase E.
+  until" date. Paid plans also unlock Razorpay / Cashfree for the mutt's own
+  collections. Billing a mutt for its plan is still manual (decision E9).
 - **No plan, or paid period ended:** the mutt uses the default plan. Nothing is ever
   deleted; new server uploads are refused once over the limit.
 - **What counts:** Files-area files kept on our server, plus **all** website photos,

@@ -29,3 +29,4 @@ PLATFORM_STORAGE = "local"
 SELF_REGISTRATION_ENABLED = True  # flows under test; the off-state has its own test
 STUDIO_AI_ENGINE = "starter"
 SOCIAL_LOGIN_MODE = "fake"
+PAYMENTS_MOCK_ENABLED = True

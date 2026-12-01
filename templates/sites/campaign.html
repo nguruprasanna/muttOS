@@ -9,7 +9,9 @@
     {% if campaign.ends_on %}<p class="s-fine">{% blocktranslate with d=campaign.ends_on|date:"j F Y" %}Until {{ d }}{% endblocktranslate %}</p>{% endif %}
     {% if campaign.story %}<div class="s-story">{{ campaign.story|linebreaks }}</div>{% endif %}
     <div class="s-notice"><h2>{% translate "Give to this campaign" %}</h2>
-      <p>{% translate "Online giving is not available yet. Please give at the mutt counter and mention this campaign; you will get a receipt straight away." %}</p>
+      {% if online and campaign.status == "ACTIVE" %}<p><a class="s-btn s-btn--primary" href="../../donate/?campaign={{ campaign.slug }}">{% translate "Give online" %}</a></p>
+      <p>{% translate "Or give at the mutt counter and mention this campaign." %}</p>{% else %}
+      <p>{% translate "Online giving is not available yet. Please give at the mutt counter and mention this campaign; you will get a receipt straight away." %}</p>{% endif %}
       {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}</div>
     {% if supporters %}<h2 class="s-subsection">{% translate "With gratitude to" %}</h2><p class="s-supporters">{{ supporters|join:" · " }}</p>{% endif %}
   </div>

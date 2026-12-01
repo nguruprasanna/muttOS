@@ -20,7 +20,7 @@ class PlanForm(forms.ModelForm):
 
     class Meta:
         model = StoragePlan
-        fields = ["name", "allow_video", "is_active", "is_default"]
+        fields = ["name", "allow_video", "allow_gateways", "is_active", "is_default"]
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)

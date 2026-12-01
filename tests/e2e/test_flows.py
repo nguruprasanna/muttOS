@@ -148,6 +148,11 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
         "/a11y-site/manage/reports/",
         "/a11y-site/manage/profile/",
         "/a11y-site/manage/documents/",
+        "/a11y-site/manage/payments/",
+        "/a11y-site/manage/payments/bank/",
+        "/a11y-site/manage/payments/all/",
+        "/a11y-site/manage/payments/exceptions/",
+        "/a11y-site/manage/payments/settings/",
     ]
     failures: dict[str, list[str]] = {}
 
@@ -368,3 +373,82 @@ def test_counter_operator_books_a_seva_and_prints_a_receipt(live_server, browser
     phone.context.close()
     page.context.close()
     assert csp == [] and public_csp == [], (csp, public_csp)
+
+
+def test_devotee_books_a_paid_seva_pays_and_gets_a_receipt(live_server, browser, settings) -> None:  # type: ignore[no-untyped-def]
+    """Phase E gate (blueprint E2E 11): create seva → book → (test) payment →
+    signed webhook → receipt; and a UPI payment confirmed by the accounts team."""
+    from apps.identity.roles import Role
+    from apps.payments import services as payments
+    from apps.payments.models import Provider
+    from apps.sevas.models import Seva
+    from apps.tenants.context import tenant_context
+    from tests.factories import add_member
+
+    settings.PLATFORM_PUBLIC_URL = live_server.url
+    tenant, owner = make_cms_tenant(
+        "pay-mutt", name="Pay Mutt", owner_email="owner@pay.example.test"
+    )
+    add_member(tenant, make_user("accounts@pay.example.test"), Role.FINANCE_APPROVER)
+    with tenant_context(tenant):
+        Seva.objects.create(name="Kanakabhisheka", amount_paise=501_00, capacity_per_day=5)
+    payments.save_upi(
+        actor=owner,
+        tenant=tenant,
+        enabled=True,
+        upi_id="paymutt@okbank",
+        payee_name="Pay Mutt",
+        qr_with_amount=True,
+    )
+    payments.save_gateway(
+        actor=owner, tenant=tenant, provider=Provider.MOCK, enabled=True, mode="TEST", key_id=""
+    )
+
+    def book(page: Any, name: str, phone: str) -> None:
+        page.goto(f"{live_server.url}/pay-mutt/sevas/")
+        page.get_by_role("link", name=re.compile("Kanakabhisheka")).click()
+        page.locator("label.s-day-choice:not(.is-closed)").first.click()
+        page.get_by_label("Your name").fill(name)
+        page.get_by_label("Mobile number").fill(phone)
+        page.get_by_role("button", name="Book and pay").click()
+        expect(page.get_by_role("heading", name="Make your offering")).to_be_visible()
+
+    # 1. Online gateway (the built-in test gateway) on a phone.
+    phone = browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    ).new_page()
+    phone_csp = _watch_csp(phone)
+    book(phone, "Gateway Devotee", "9123400001")
+    expect(phone.get_by_text("₹501").first).to_be_visible()
+    phone.get_by_role("button", name=re.compile("Pay with Test gateway")).click()
+    phone.get_by_role("button", name="Pay (success)").click()
+    expect(phone.get_by_text("Received with thanks")).to_be_visible()
+    phone.get_by_role("link", name="View your receipt").click()
+    expect(phone).to_have_url(re.compile(r"/r/[0-9a-f-]{36}/$"))
+    expect(phone.get_by_text("Kanakabhisheka").first).to_be_visible()
+
+    # 2. Direct UPI: the devotee enters the UTR; the accounts team confirms it.
+    desk = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    desk_csp = _watch_csp(desk)
+    book(desk, "UPI Devotee", "9123400002")
+    expect(desk.get_by_role("img", name="UPI QR code with the amount filled in")).to_be_visible()
+    desk.get_by_label("UPI transaction ID (UTR)").fill("412345678901")
+    desk.get_by_role("button", name="I have paid").click()
+    expect(desk.get_by_text("we are checking")).to_be_visible()
+    pay_url = desk.url
+
+    staff = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    staff_csp = _watch_csp(staff)
+    staff.goto(f"{live_server.url}/accounts/login/")
+    staff.get_by_role("link", name="Continue with Google").click()
+    staff.get_by_label("Google account email").fill("accounts@pay.example.test")
+    staff.get_by_role("button", name="Continue").click()
+    staff.goto(f"{live_server.url}/pay-mutt/manage/payments/")
+    expect(staff.get_by_text("412345678901")).to_be_visible()
+    staff.get_by_role("button", name="Received").click()
+    expect(staff.get_by_text("Marked as received")).to_be_visible()
+    desk.goto(pay_url)
+    expect(desk.get_by_text("Received with thanks")).to_be_visible()
+    for page in (phone, desk, staff):
+        page.context.close()
+    assert phone_csp == [] and desk_csp == [] and staff_csp == [], (phone_csp, desk_csp, staff_csp)
