@@ -40,7 +40,11 @@ class Capability(models.TextChoices):
     # Website content
     CONTENT_EDIT = "content.edit"
     CONTENT_PUBLISH = "content.publish"
-    # Sevas, donations, reservations
+    # Sevas, donations, reservations, calendar, campaigns
+    CALENDAR_MANAGE = "calendar.manage"
+    CAMPAIGN_MANAGE = "campaign.manage"
+    # Tax / FCRA / receipt settings: under accountant control (owner + accounts approval)
+    TAX_CONFIGURE = "tax.configure"
     SEVA_OPERATE = "seva.operate"
     SEVA_MANAGE = "seva.manage"
     DONATION_RECORD = "donation.record"
@@ -77,7 +81,9 @@ _GRIEVANCE = {C.GRIEVANCE_VIEW, C.GRIEVANCE_MANAGE}
 
 ROLE_CAPABILITIES: dict[Role, frozenset[Capability]] = {
     Role.TENANT_OWNER: frozenset(set(C) - _GRIEVANCE),
-    Role.TENANT_MANAGER: frozenset(set(C) - _GRIEVANCE - {C.FINANCE_APPROVE, C.INTEGRATION_MANAGE}),
+    Role.TENANT_MANAGER: frozenset(
+        set(C) - _GRIEVANCE - {C.FINANCE_APPROVE, C.INTEGRATION_MANAGE, C.TAX_CONFIGURE}
+    ),
     Role.CONTENT_EDITOR: frozenset({C.TENANT_VIEW_DASHBOARD, C.CONTENT_EDIT}),
     Role.SEVA_OPERATOR: frozenset(
         {C.TENANT_VIEW_DASHBOARD, C.SEVA_OPERATE, C.DONATION_RECORD, C.RESERVATION_OPERATE}
@@ -101,6 +107,7 @@ ROLE_CAPABILITIES: dict[Role, frozenset[Capability]] = {
             C.DONATION_VIEW,
             C.REPORT_VIEW,
             C.DOCUMENT_VIEW,
+            C.TAX_CONFIGURE,
         }
     ),
     Role.AUDITOR: frozenset(

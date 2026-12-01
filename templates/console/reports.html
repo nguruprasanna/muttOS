@@ -1,0 +1,16 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money %}
+{% block title %}{% translate "Reports" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><h1>{% translate "Reports" %}</h1><p>{{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}</p></div>
+  <form method="get" class="row"><label class="visually-hidden" for="from">{% translate "From" %}</label><input id="from" type="date" name="from" value="{{ start|date:'Y-m-d' }}"><label class="visually-hidden" for="to">{% translate "To" %}</label><input id="to" type="date" name="to" value="{{ end|date:'Y-m-d' }}"><button class="btn" type="submit">{% translate "Show" %}</button></form></div>
+<div class="grid grid--kpi">
+  <div class="panel kpi kpi--accent"><small>{% translate "Collected" %}</small><b>{{ total|inr }}</b><span>{% translate "receipts, excluding void" %}</span></div>
+  <div class="panel kpi"><small>{% translate "Sevas" %}</small><b>{{ by_kind.SEVA.total|default:0|inr }}</b><span>{{ by_kind.SEVA.n|default:0 }} {% translate "receipts" %}</span></div>
+  <div class="panel kpi"><small>{% translate "Donations" %}</small><b>{{ by_kind.DONATION.total|default:0|inr }}</b><span>{{ by_kind.DONATION.n|default:0 }} {% translate "receipts" %}</span></div>
+</div>
+<div class="grid--2">
+  <section class="panel"><div class="panel__head"><h2>{% translate "By payment method" %}</h2></div><div class="panel__body"><ul class="list-plain">{% for r in by_mode %}<li><span>{{ r.payment_mode|title|default:"—" }} <small class="u-muted">({{ r.n }})</small></span><b>{{ r.total|inr }}</b></li>{% empty %}<li class="u-muted">{% translate "Nothing in this period." %}</li>{% endfor %}</ul></div></section>
+  <section class="panel"><div class="panel__head"><h2>{% translate "Download (CSV)" %}</h2></div><div class="panel__body"><ul class="list-plain">{% for key, label in reports.items %}<li><span>{{ label }}</span><a class="btn btn--sm" href="{{ key }}.csv?from={{ start|date:'Y-m-d' }}&amp;to={{ end|date:'Y-m-d' }}">{% translate "Download" %}</a></li>{% endfor %}</ul></div></section>
+</div>
+{% endblock %}

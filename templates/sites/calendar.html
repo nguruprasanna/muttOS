@@ -1,0 +1,13 @@
+{% extends "sites/page.html" %}
+{% load i18n %}
+{% block subhead %}<p class="s-lead s-lead--center">{% translate "Festivals and observances at the mutt, as published by the mutt." %}</p>{% endblock %}
+{% block page_content %}
+  {% for month, entries in months.items %}
+    <h2 class="s-subsection">{{ month }}</h2>
+    <div class="s-events">{% for e in entries %}
+      <div class="s-event"><span class="s-event__date"><b>{{ e.date|date:"j" }}</b><small>{{ e.date|date:"D" }}</small></span>
+        <span><h3>{{ e.festival_name }}</h3><p>{% if e.tithi %}{{ e.tithi }}{% endif %}{% if e.nakshatra %} · {{ e.nakshatra }}{% endif %}{% if e.masa %} · {{ e.masa }}{% endif %}{% if e.seva_allowed is False %} · {% translate "No sevas this day" %}{% endif %}</p>
+          {% if e.notes %}<p>{{ e.notes }}</p>{% endif %}<p class="s-source">{% blocktranslate with source=e.source.name %}Source: {{ source }}{% endblocktranslate %}</p></span></div>
+    {% endfor %}</div>
+  {% empty %}<p class="s-empty">{% translate "Festival dates will appear here." %}</p>{% endfor %}
+{% endblock %}

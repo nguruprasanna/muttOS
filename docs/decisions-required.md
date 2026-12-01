@@ -52,6 +52,18 @@ an ADR.
 | R6 | **Saligramam showcase facts**: the address and the 1975 installation (by the Pejawar Mutt seer) come from public listings, not the mutt. Timings and phone could not be confirmed. Who confirms with the mutt office before anything goes public? | The site says details are being confirmed. Photos are labelled illustrations |
 | R7 | **YouTube thumbnails** load from `i.ytimg.com`, which shows visitors' IP addresses to Google. Acceptable, or should thumbnails be copied to our own storage? | Thumbnails from YouTube; the player loads only on tap (privacy-enhanced mode) |
 
+## Raised during Phase D
+
+| # | Decision | Notes |
+|---|---|---|
+| D1 | **80G receipt wording**: confirm with a CA the exact statement printed when a mutt is 80G-approved, and whether Form 10BE needs extra fields (donor address, PAN rules) | Current text states only what the mutt recorded (approval, URN, validity, PANs). Never printed on seva payments or foreign contributions |
+| D2 | **PDF receipts in Kannada / Tamil / Telugu**: embed Noto fonts with complex-script shaping (WeasyPrint or HarfBuzz) so names print in their own script | The web receipt shows the original script. The PDF replaces non-Latin letters |
+| D3 | **Receipt numbering**: is one series per mutt per financial year right, or do mutts need separate series (sevas vs donations, per counter)? | One gapless series per FY: `2026-27/00001` |
+| D4 | **Refunds** for cancelled paid sevas: who approves, cash or online, and time limits | Marked `refund_due`; handled with payments in Phase E |
+| D5 | **Devotee data retention** and consent wording (DPDP): how long to keep phone numbers, gotra and nakshatra, and whether to ask consent at the counter | Kept; messages beyond receipts only with consent (`accepts_messages`) |
+| D6 | **Matha Panchanga** (see B5): may mutts import the official Panchanga file, and in which format? | CSV/ICS import exists. The platform never calculates dates |
+| D7 | **Seva rules** such as no sevas on Ekadashi or eclipses: confirmed per mutt, never assumed | Configured per seva (tags) and per date (calendar). Defaults allow sevas |
+
 ## Never decided in code (needs a CA or lawyer)
 
 - 80G eligibility of any donation type (Form 10BD/10BE obligations)

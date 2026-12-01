@@ -1,0 +1,21 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% translate "Funds & campaigns" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><h1>{% translate "Funds & campaigns" %}</h1><p>{% translate "Funds keep money for a purpose; campaigns are appeals shown on the website." %}</p></div>
+  <a class="btn btn--primary" href="new/"><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "New campaign" %}</a></div>
+<div class="media-layout media-layout--wide">
+  <section class="panel"><div class="panel__head"><h2>{% translate "Campaigns" %}</h2></div>
+    <div class="panel__body">{% if campaigns %}<ul class="posts">{% for row in campaigns %}<li class="post"><div class="post__body"><b>{{ row.c.title }}</b>
+      <small>{{ row.c.fund.name }} · {{ row.raised|inr }}{% if row.target %} {% translate "of" %} {{ row.target|inr }}{% endif %}</small>
+      {% if row.target %}<progress class="meter" max="100" value="{{ row.percent }}" aria-label="{% translate 'Raised' %}">{{ row.percent }}%</progress>{% endif %}
+      <span><span class="chip {% if row.c.status == 'ACTIVE' %}chip--ok{% endif %}">{{ row.c.get_status_display }}</span></span></div>
+      <div class="post__actions"><a class="btn btn--sm" href="{{ row.c.pk }}/">{% translate "Edit" %}</a></div></li>{% endfor %}</ul>{% else %}<p class="empty">{% translate "No campaigns yet." %}</p>{% endif %}</div></section>
+  <section class="panel"><div class="panel__head"><h2>{% translate "Funds" %}</h2></div>
+    <div class="panel__body"><ul class="list-plain">{% for f in funds %}<li><span><b>{{ f.name }}</b>{% if f.purpose %} <small class="u-muted">{{ f.purpose }}</small>{% endif %}</span><span>{% if f.restricted %}<span class="chip">{% translate "Restricted" %}</span>{% endif %}{% if f.eligible_80g %} <span class="chip chip--info">80G</span>{% endif %}{% if not f.active %} <span class="chip">{% translate "Closed" %}</span>{% endif %}</span></li>{% endfor %}</ul></div>
+    <form method="post" class="panel__body form u-border-top">{% csrf_token %}<input type="hidden" name="action" value="fund"><h3>{% translate "Add a fund" %}</h3>
+      {% include "console/_form.html" with form=fund_form %}
+      {% if not can_tax %}<p class="help">{% translate "Only the accountant or the owner can mark a fund as 80G eligible." %}</p>{% endif %}
+      <button class="btn" type="submit">{% translate "Add fund" %}</button></form></section>
+</div>
+{% endblock %}

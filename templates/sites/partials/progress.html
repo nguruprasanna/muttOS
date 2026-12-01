@@ -1,0 +1,2 @@
+{% load i18n money %}<div class="s-progress">{% if target %}<progress max="100" value="{{ percent }}" aria-label="{% translate 'Raised so far' %}">{{ percent }}%</progress>{% endif %}
+  <p><b>{{ raised|inr }}</b> {% if target %}{% blocktranslate with target=target|inr %}raised of {{ target }}{% endblocktranslate %}{% else %}{% translate "raised so far" %}{% endif %}</p></div>

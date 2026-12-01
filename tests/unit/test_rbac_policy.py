@@ -14,7 +14,9 @@ GRIEVANCE = {C.GRIEVANCE_VIEW, C.GRIEVANCE_MANAGE}
 
 EXPECTED: dict[Role, set[Capability]] = {
     Role.TENANT_OWNER: ALL - GRIEVANCE,
-    Role.TENANT_MANAGER: ALL - GRIEVANCE - {C.FINANCE_APPROVE, C.INTEGRATION_MANAGE},
+    Role.TENANT_MANAGER: ALL
+    - GRIEVANCE
+    - {C.FINANCE_APPROVE, C.INTEGRATION_MANAGE, C.TAX_CONFIGURE},
     Role.CONTENT_EDITOR: {C.TENANT_VIEW_DASHBOARD, C.CONTENT_EDIT},
     Role.SEVA_OPERATOR: {
         C.TENANT_VIEW_DASHBOARD,
@@ -38,6 +40,7 @@ EXPECTED: dict[Role, set[Capability]] = {
         C.DONATION_VIEW,
         C.REPORT_VIEW,
         C.DOCUMENT_VIEW,
+        C.TAX_CONFIGURE,
     },
     Role.AUDITOR: {
         C.TENANT_VIEW_DASHBOARD,
@@ -91,5 +94,13 @@ def test_auditor_is_read_only() -> None:
         C.VOLUNTEER_MANAGE,
         C.GRIEVANCE_MANAGE,
         C.DOCUMENT_MANAGE,
+        C.CALENDAR_MANAGE,
+        C.CAMPAIGN_MANAGE,
+        C.TAX_CONFIGURE,
     }
     assert not ROLE_CAPABILITIES[Role.AUDITOR] & writes
+
+
+def test_tax_settings_are_under_accountant_control() -> None:
+    holders = {r for r, caps in ROLE_CAPABILITIES.items() if C.TAX_CONFIGURE in caps}
+    assert holders == {Role.TENANT_OWNER, Role.FINANCE_APPROVER}

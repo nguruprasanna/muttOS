@@ -1,0 +1,16 @@
+{% extends "sites/page.html" %}
+{% load i18n money wagtailimages_tags %}
+{% block eyebrow %}<p class="s-eyebrow">{{ campaign.fund.name }}{% if campaign.status == "CLOSED" %} · {% translate "Closed" %}{% endif %}</p>{% endblock %}
+{% block subhead %}{% if campaign.summary %}<p class="s-lead s-lead--center">{{ campaign.summary }}</p>{% endif %}{% endblock %}
+{% block page_content %}
+  <div class="s-campaign-page">
+    {% if campaign.cover %}{% image campaign.cover fill-1200x600 class="s-campaign-page__img" alt="" %}{% endif %}
+    {% include "sites/partials/progress.html" with raised=raised target=target percent=percent %}
+    {% if campaign.ends_on %}<p class="s-fine">{% blocktranslate with d=campaign.ends_on|date:"j F Y" %}Until {{ d }}{% endblocktranslate %}</p>{% endif %}
+    {% if campaign.story %}<div class="s-story">{{ campaign.story|linebreaks }}</div>{% endif %}
+    <div class="s-notice"><h2>{% translate "Give to this campaign" %}</h2>
+      <p>{% translate "Online giving is not available yet. Please give at the mutt counter and mention this campaign; you will get a receipt straight away." %}</p>
+      {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}</div>
+    {% if supporters %}<h2 class="s-subsection">{% translate "With gratitude to" %}</h2><p class="s-supporters">{{ supporters|join:" · " }}</p>{% endif %}
+  </div>
+{% endblock %}

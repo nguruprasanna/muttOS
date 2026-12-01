@@ -1,0 +1,99 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% translate "Counter" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><h1>{% translate "Counter" %}</h1><p>{% translate "Mobile number → devotee → seva or donation → payment → receipt." %}</p></div>
+  {% if devotee %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="reset"><button class="btn" type="submit">{% translate "Next devotee" %}</button></form>{% endif %}
+</div>
+
+<ol class="steps-bar" aria-label="{% translate 'Steps' %}">
+  <li class="{% if step == 'find' or step == 'new' %}is-on{% else %}is-done{% endif %}">{% translate "Devotee" %}</li>
+  <li class="{% if step == 'what' %}is-on{% elif step == 'seva' or step == 'donation' %}is-done{% endif %}">{% translate "Seva or donation" %}</li>
+  <li class="{% if step == 'seva' or step == 'donation' %}is-on{% endif %}">{% translate "Pay & receipt" %}</li>
+</ol>
+
+{% if step == "find" %}
+  <section class="panel counter-card">
+    <form method="post" class="panel__body form">{% csrf_token %}<input type="hidden" name="action" value="find">
+      <div class="field"><label for="phone">{% translate "Devotee's mobile number" %}</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="off" autofocus required class="input-xl" placeholder="98xxxxxxxx"></div>
+      <button class="btn btn--primary btn--xl" type="submit">{% translate "Find" %}</button>
+    </form>
+    <form method="post" class="panel__body form u-border-top">{% csrf_token %}<input type="hidden" name="action" value="new"><input type="hidden" name="phone" value="">
+      <p class="u-muted">{% translate "No mobile number? Enter the name only:" %}</p>
+      <div class="row"><input name="name" required maxlength="150" aria-label="{% translate 'Name' %}" placeholder="{% translate 'Name' %}" class="grow"><button class="btn" type="submit">{% translate "Continue" %}</button></div>
+    </form>
+  </section>
+{% elif step == "new" %}
+  <section class="panel counter-card">
+    <div class="panel__head"><h2>{% translate "New devotee" %}</h2>{% if phone %}<span class="chip">{{ phone }}</span>{% endif %}</div>
+    <form method="post" class="panel__body form">{% csrf_token %}<input type="hidden" name="action" value="new"><input type="hidden" name="phone" value="{{ phone }}">
+      <div class="field"><label for="name">{% translate "Name" %}</label><input id="name" name="name" required maxlength="150" autofocus class="input-xl"></div>
+      <div class="form form--2">
+        <div class="field"><label for="gotra">{% translate "Gotra (optional)" %}</label><input id="gotra" name="gotra" maxlength="80"></div>
+        <div class="field"><label for="nakshatra">{% translate "Nakshatra (optional)" %}</label><input id="nakshatra" name="nakshatra" maxlength="80"></div>
+      </div>
+      <div class="field"><label for="email">{% translate "Email for receipts (optional)" %}</label><input id="email" name="email" type="email"></div>
+      <button class="btn btn--primary btn--xl" type="submit">{% translate "Continue" %}</button>
+    </form>
+  </section>
+{% else %}
+  <section class="panel devotee-card">
+    <span class="avatar avatar--lg">{{ devotee.name|slice:":1"|upper }}</span>
+    <div><b>{{ devotee.name }}</b><small>{{ devotee.phone|default:_("No mobile") }}{% if devotee.gotra %} · {{ devotee.gotra }}{% endif %}{% if devotee.nakshatra %} · {{ devotee.nakshatra }}{% endif %}</small></div>
+  </section>
+
+  {% if step == "what" %}
+    <div class="tiles-xl">
+      {% if "seva.operate" in caps %}{% for s in sevas %}
+        <a class="tile-xl" href="?seva={{ s.pk }}"><b>{{ s.name }}</b><span>{% if s.amount_paise %}{{ s.amount_paise|inr }}{% else %}{% translate "Free" %}{% endif %}</span></a>
+      {% empty %}<p class="empty">{% translate "No sevas yet." %}{% if "seva.manage" in caps %} <a href="../sevas/new/">{% translate "Add the first seva" %}</a>{% endif %}</p>{% endfor %}{% endif %}
+      {% if "donation.record" in caps %}<a class="tile-xl tile-xl--give" href="?donation=1"><b>🙏 {% translate "Donation" %}</b><span>{% translate "General or campaign" %}</span></a>{% endif %}
+    </div>
+    {% if recent %}<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Recent sevas for this devotee" %}</h2></div><div class="panel__body"><ul class="list-plain">{% for b in recent %}<li><span>{{ b.seva_name }} · {{ b.instance.date|date:"j M Y" }}</span><span class="chip">{{ b.get_status_display }}</span></li>{% endfor %}</ul></div></section>{% endif %}
+
+  {% elif step == "seva" %}
+    <form method="post" action="book/" class="panel counter-form">{% csrf_token %}<input type="hidden" name="seva" value="{{ seva.pk }}">
+      <div class="panel__head"><h2>{{ seva.name }}</h2><span class="chip chip--ok">{% if seva.amount_paise %}{{ seva.amount_paise|inr }} {% translate "each" %}{% else %}{% translate "Free" %}{% endif %}</span></div>
+      <div class="panel__body form">
+        <fieldset class="daypick"><legend>{% translate "Day" %}</legend>
+          {% for d in days %}<label class="daypick__d{% if not d.open %} is-closed{% endif %}"><input type="radio" name="day" value="{{ d.day|date:'Y-m-d' }}" {% if not d.open %}disabled{% endif %} {% if forloop.first and d.open %}checked{% endif %} required>
+            <small>{{ d.day|date:"D" }}</small><b>{{ d.day|date:"j" }}</b><small>{{ d.day|date:"M" }}</small>
+            <em>{% if d.open %}{% if d.remaining is not None %}{{ d.remaining }} {% translate "left" %}{% else %}{% translate "open" %}{% endif %}{% else %}{{ d.reason|truncatechars:24 }}{% endif %}</em></label>{% endfor %}
+        </fieldset>
+        <div class="form form--2">
+          <div class="field"><label for="quantity">{% translate "How many" %}</label><input id="quantity" name="quantity" type="number" min="1" max="20" value="1"></div>
+          <div class="field"><label for="performed_for">{% translate "In the name of (optional)" %}</label><input id="performed_for" name="performed_for" maxlength="150"></div>
+        </div>
+        {% for f in fields %}<div class="field"><label for="field_{{ f.pk }}">{{ f.label }}{% if not f.required %} <small class="u-muted">({% translate "optional" %})</small>{% endif %}</label>
+          {% if f.kind == "CHOICE" %}<select id="field_{{ f.pk }}" name="field_{{ f.pk }}"><option value="">—</option>{% for c in f.choice_list %}<option>{{ c }}</option>{% endfor %}</select>
+          {% elif f.label|lower == "gotra" %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" value="{{ devotee.gotra }}" maxlength="200">
+          {% elif f.label|lower == "nakshatra" %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" value="{{ devotee.nakshatra }}" maxlength="200">
+          {% else %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" maxlength="200" {% if f.kind == "DATE" %}type="date"{% endif %}>{% endif %}</div>{% endfor %}
+        {% if seva.prasada_by_post %}<div class="field"><label for="postal_address">{% translate "Postal address for prasada (optional)" %}</label><textarea id="postal_address" name="postal_address" rows="2">{{ devotee.address }}</textarea></div>{% endif %}
+        {% if seva.amount_paise %}{% include "console/_paymodes.html" %}
+          <label class="field--check"><input type="checkbox" name="pay_later" value="1"> {% translate "Reserve only – devotee pays later (phone booking)" %}</label>{% endif %}
+        <button class="btn btn--primary btn--xl" type="submit">{% if seva.amount_paise %}{% translate "Take payment & print receipt" %}{% else %}{% translate "Book & print receipt" %}{% endif %}</button>
+        <a class="btn btn--ghost" href=".">{% translate "Back" %}</a>
+      </div>
+    </form>
+
+  {% elif step == "donation" %}
+    <form method="post" action="donate/" class="panel counter-form">{% csrf_token %}
+      <div class="panel__head"><h2>{% translate "Donation" %}</h2></div>
+      <div class="panel__body form">
+        <div class="field"><label for="amount">{% translate "Amount (₹)" %}</label><input id="amount" name="amount" inputmode="decimal" required class="input-xl" autofocus placeholder="1001"></div>
+        <div class="field"><label for="where">{% translate "For" %}</label>
+          <select id="where" name="fund">{% for f in funds %}<option value="{{ f.pk }}">{{ f.name }}{% if f.eligible_80g %} · 80G{% endif %}</option>{% endfor %}</select></div>
+        {% if campaigns %}<div class="field"><label for="campaign">{% translate "Campaign (optional)" %}</label><select id="campaign" name="campaign"><option value="">—</option>{% for c in campaigns %}<option value="{{ c.pk }}">{{ c.title }} ({{ c.fund.name }})</option>{% endfor %}</select><span class="help">{% translate "A campaign uses its own fund." %}</span></div>{% endif %}
+        {% include "console/_paymodes.html" %}
+        <div class="field"><label for="pan">{% translate "Donor PAN (optional, for 80G receipts)" %}</label><input id="pan" name="pan" maxlength="10" autocomplete="off"></div>
+        <label class="field--check"><input type="checkbox" name="show_name" value="1"> {% translate "Thank this donor by name on the campaign page" %}</label>
+        {% if profile.foreign_contributions_enabled %}<label class="field--check"><input type="checkbox" name="foreign" value="1"> {% translate "Foreign contribution (FCRA)" %}</label>{% endif %}
+        <button class="btn btn--primary btn--xl" type="submit">{% translate "Record & print receipt" %}</button>
+        <a class="btn btn--ghost" href=".">{% translate "Back" %}</a>
+      </div>
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

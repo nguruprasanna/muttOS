@@ -3,7 +3,7 @@ amqp==5.4.2
 annotated-types==0.8.0
     # via pydantic
 anthropic==1.17.0
-    # via -r base.in
+    # via -r requirements/base.in
 anyascii==0.3.3
     # via wagtail
 anyio==4.16.0
@@ -19,14 +19,14 @@ billiard==4.3.2
     # via celery
 boto3==1.44.15
     # via
-    #   -r base.in
+    #   -r requirements/base.in
     #   django-storages
 botocore==1.44.15
     # via
     #   boto3
     #   s3transfer
 celery==5.7.0
-    # via -r base.in
+    # via -r requirements/base.in
 certifi==2026.11.20
     # via
     #   httpcore
@@ -35,7 +35,9 @@ certifi==2026.11.20
 cffi==2.1.1
     # via cryptography
 charset-normalizer==3.5.3
-    # via requests
+    # via
+    #   reportlab
+    #   requests
 click==8.5.1
     # via
     #   celery
@@ -49,12 +51,12 @@ click-plugins==1.1.1.2
 click-repl==0.4.1
     # via celery
 cryptography==50.0.2
-    # via -r base.in
+    # via -r requirements/base.in
 defusedxml==0.7.1
     # via willow
 django==5.2.19
     # via
-    #   -r base.in
+    #   -r requirements/base.in
     #   django-filter
     #   django-modelcluster
     #   django-ninja
@@ -77,7 +79,7 @@ django-ninja==1.8.0
 django-permissionedforms==0.1
     # via wagtail
 django-storages==1.14.6
-    # via -r base.in
+    # via -r requirements/base.in
 django-stubs-ext==6.1.2
     # via django-tasks
 django-taggit==6.1.0
@@ -99,7 +101,7 @@ et-xmlfile==2.0.0
 filetype==1.2.0
     # via willow
 gunicorn==23.0.0
-    # via -r base.in
+    # via -r requirements/base.in
 h11==0.16.0
     # via
     #   httpcore
@@ -109,7 +111,7 @@ httpcore==1.0.9
 httpcore2==2.17.0
     # via httpx2
 httpx==0.29.0
-    # via -r base.in
+    # via -r requirements/base.in
 httpx2==2.17.0
     # via anthropic
 idna==3.20
@@ -139,13 +141,14 @@ packaging==26.4
 pillow==13.0.0
     # via
     #   pillow-heif
+    #   reportlab
     #   wagtail
 pillow-heif==1.9.0
     # via willow
 prompt-toolkit==3.0.53
     # via click-repl
 psycopg==3.3.9
-    # via -r base.in
+    # via -r requirements/base.in
 psycopg-binary==3.3.9
     # via psycopg
 pycparser==3.12
@@ -162,7 +165,9 @@ python-dateutil==2.9.0.post0
     #   botocore
     #   celery
 redis==6.4.0
-    # via -r base.in
+    # via -r requirements/base.in
+reportlab==4.5.1
+    # via -r requirements/base.in
 requests==2.34.2
     # via wagtail
 s3transfer==0.19.3
@@ -211,7 +216,7 @@ vine==5.1.0
     #   celery
     #   kombu
 wagtail==8.1
-    # via -r base.in
+    # via -r requirements/base.in
 wcwidth==0.9.5
     # via prompt-toolkit
 willow==1.12.0

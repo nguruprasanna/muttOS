@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -57,6 +59,7 @@ def manage_dashboard(request: HttpRequest) -> HttpResponse:
         from apps.plans.services import usage
 
         context["usage"] = usage(tenant)
+    context.update(_today(tenant, caps))
     site = TenantSite.objects.filter(tenant=tenant).select_related("home_page").first()
     context["nav"] = "overview"
     if site is not None:
@@ -148,3 +151,30 @@ def mutt_login(request: HttpRequest) -> HttpResponse:
     if request.user.is_authenticated:
         return HttpResponseRedirect(manage)
     return HttpResponseRedirect(f"{reverse('identity:login')}?{urlencode({'next': manage})}")
+
+
+def _today(tenant: Any, caps: Any) -> dict[str, object]:
+    """The admin home's "today" panel (blueprint): sevas today, unpaid reservations,
+    new donations, upcoming festivals. Each part only for roles that may see it."""
+    from django.db.models import Count, Sum
+    from django.utils import timezone
+
+    from apps.calendars.services import upcoming
+    from apps.sevas.models import BookingStatus, SevaBooking, SevaInstance
+    from apps.tenants.context import tenant_context
+
+    today = timezone.localdate()
+    data: dict[str, object] = {"today": today, "festivals": upcoming(tenant, within_days=14)[:5]}
+    with tenant_context(tenant):
+        if Capability.SEVA_OPERATE in caps or Capability.SEVA_MANAGE in caps:
+            data["today_sevas"] = list(
+                SevaInstance.objects.filter(date=today, booked__gt=0).select_related("seva")
+            )
+            data["reserved"] = SevaBooking.objects.filter(status=BookingStatus.RESERVED).count()
+        if Capability.DONATION_VIEW in caps:
+            from apps.donations.models import Donation, DonationStatus
+
+            data["donations_today"] = Donation.objects.filter(
+                received_at__date=today, status=DonationStatus.RECORDED
+            ).aggregate(total=Sum("amount_paise"), n=Count("id"))
+    return data

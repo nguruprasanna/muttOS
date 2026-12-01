@@ -92,7 +92,9 @@ class TenantPageForm(WagtailAdminPageForm):
         slug = cleaned.get("slug")
         parent = getattr(self, "parent_page", None)
         if slug and parent is not None and isinstance(parent.specific, TenantHomePage):
-            reserved = {"manage", "login"} | {code for code, _name in settings.LANGUAGES}
+            reserved = {"manage", "login", "sevas", "calendar", "donate", "campaigns"} | {
+                code for code, _name in settings.LANGUAGES
+            }
             if slug in reserved:
                 self.add_error("slug", _("This address is reserved. Please choose another."))
         return cleaned
@@ -197,8 +199,30 @@ class Palette(models.TextChoices):
 
 
 # Home page sections after the hero (the next important day is always in the hero).
-SECTION_CHOICES = ["highlights", "about", "timings", "events", "news", "gallery", "visit", "cta"]
-DEFAULT_SECTIONS = ["highlights", "timings", "events", "about", "gallery", "news", "visit", "cta"]
+SECTION_CHOICES = [
+    "highlights",
+    "sevas",
+    "about",
+    "timings",
+    "events",
+    "campaigns",
+    "news",
+    "gallery",
+    "visit",
+    "cta",
+]
+DEFAULT_SECTIONS = [
+    "highlights",
+    "sevas",
+    "timings",
+    "events",
+    "campaigns",
+    "about",
+    "gallery",
+    "news",
+    "visit",
+    "cta",
+]
 
 
 class TenantHomePage(TenantPage):

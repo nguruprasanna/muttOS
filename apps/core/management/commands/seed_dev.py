@@ -109,6 +109,7 @@ class Command(BaseCommand):
                     sync_all_cms_groups(existing)
                     if spec["target"] == "PUBLISHED":
                         _showcase(existing, layout="FESTIVAL", theme="SAFFRON")
+                        _temple_sample(existing)
                     self.stdout.write(f"  exists: {spec['slug']}")
                     continue
                 owner = _user(f"owner@{spec['slug']}.{DOMAIN}", f"Owner – {spec['slug']}")
@@ -144,6 +145,7 @@ class Command(BaseCommand):
                     tenant_services.set_publication(tenant, actor=owner, published=True)
                     _sample_content(tenant)
                     _showcase(tenant, layout="FESTIVAL", theme="SAFFRON")
+                    _temple_sample(tenant)
                 self.stdout.write(
                     self.style.SUCCESS(f"  created: {spec['slug']} ({spec['target']})")
                 )
@@ -495,3 +497,109 @@ def saligramam_story(home: Any) -> None:
     if page is not None:
         page.body = [("paragraph", "".join(f"<p>{p}</p>" for p in about))]
         page.save_revision(log_action=False).publish(log_action=False)
+
+
+def _temple_sample(tenant: Tenant) -> None:
+    """Fictional sevas, calendar entries, a campaign and a few receipts for the sample
+    mutt (Phase D). Idempotent. Every name is marked (sample); no real ritual rules."""
+    from apps.calendars.models import ReligiousDate
+    from apps.calendars.services import manual_source
+    from apps.campaigns.models import Campaign, CampaignStatus, Fund
+    from apps.campaigns.services import general_fund
+    from apps.devotees.services import find_or_create
+    from apps.donations import services as donations
+    from apps.identity.models import TenantMembership
+    from apps.sevas import services as sevas
+    from apps.sevas.catalogue import ensure_default_fields
+    from apps.sevas.models import Seva
+    from apps.tenants.context import tenant_context
+
+    with tenant_context(tenant):
+        if Seva.objects.exists():
+            return
+        owner = TenantMembership.objects.get(role=Role.TENANT_OWNER).user
+        operator = TenantMembership.objects.get(role=Role.SEVA_OPERATOR).user
+        catalogue = [
+            ("Panchamrita Abhisheka (sample)", 10000, time(7, 0), 20, [], ["Ekadashi"]),
+            ("Kanakabhisheka (sample)", 100100, time(8, 30), 5, [3], []),
+            ("Sarva Seva (sample)", 250000, time(9, 0), 2, [], ["Ekadashi"]),
+            ("Annadana Seva (sample)", 50100, time(12, 30), None, [], []),
+            ("Archana (sample)", 0, None, None, [], []),
+        ]
+        made = []
+        for i, (name, paise, at, cap, days, blocked) in enumerate(catalogue):
+            made.append(
+                Seva.objects.create(
+                    name=name,
+                    description="Fictional seva for development.",
+                    amount_paise=paise,
+                    time_of_day=at,
+                    capacity_per_day=cap,
+                    weekdays=days,
+                    blocked_tags=blocked,
+                    advance_days=90,
+                    presence_required=i in (1, 2),
+                    position=i,
+                )
+            )
+    ensure_default_fields(tenant)
+    source = manual_source(tenant)
+    today = timezone.localdate()
+    with tenant_context(tenant):
+        for offset, name, tags, allowed in [
+            (5, "Ekadashi (sample date)", ["Ekadashi"], None),
+            (20, "Aradhana Mahotsava (sample)", [], None),
+            (35, "Eclipse – mutt closed (sample)", ["Eclipse"], False),
+        ]:
+            ReligiousDate.objects.get_or_create(
+                source=source,
+                date=today + timedelta(days=offset),
+                festival_name=name,
+                defaults={"tags": tags, "seva_allowed": allowed, "notes": "Fictional sample date."},
+            )
+        general_fund(tenant)
+        fund, _ = Fund.objects.get_or_create(
+            name="Prakara renovation (sample)",
+            defaults={"purpose": "Repairing the outer courtyard (fictional)", "restricted": True},
+        )
+        campaign, _ = Campaign.objects.get_or_create(
+            slug="prakara-renovation",
+            defaults={
+                "fund": fund,
+                "title": "Renovate the prakara (sample)",
+                "summary": "Help repair the outer courtyard before the Aradhana (fictional).",
+                "story": "This is a fictional campaign for development data.\n\n"
+                "Every contribution is acknowledged with a receipt.",
+                "target_paise": 500000_00,
+                "status": CampaignStatus.ACTIVE,
+            },
+        )
+    devotee = find_or_create(
+        tenant=tenant, name="Sample Devotee", phone="+919800000011", actor=owner
+    )
+    donor = find_or_create(tenant=tenant, name="Sample Donor", phone="+919800000012", actor=owner)
+    day = next(d.day for d in sevas.choices(made[0], staff=True) if d.open)
+    sevas.book(
+        tenant=tenant,
+        seva=made[0],
+        day=day,
+        devotee=devotee,
+        channel="COUNTER",
+        actor=operator,
+        payment=sevas.Payment("CASH"),
+    )
+    sevas.book(
+        tenant=tenant, seva=made[3], day=day, devotee=devotee, channel="PHONE", actor=operator
+    )
+    for amount in (25000_00, 5001_00):
+        donations.record(
+            actor=operator,
+            tenant=tenant,
+            amount_paise=amount,
+            fund=fund,
+            campaign=campaign,
+            payment_mode="UPI",
+            payment_reference="SAMPLE",
+            devotee=donor,
+            show_name_publicly=True,
+        )

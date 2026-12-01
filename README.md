@@ -6,11 +6,14 @@ administration. The first community network is **Sri Rayaru Mutt Network**
 (`srirayaru.com/{location}`). The core stays generic: rituals, calendars, seva
 rules, tax status and governance are tenant configuration, never hard-coded.
 
-> **Status: Release 1 (AI Studio).** The platform team adds a mutt, describes it to the
-> AI, and picks one of four designed websites. Sign in with Google, Microsoft or an
-> email code. Phase D is paused until Release 1 is accepted.
+> **Status: Phase D (temple services).**
+> - Religious calendar, the seva catalogue and bookings, a 4-step counter, donations,
+>   funds and campaigns, PDF receipts and reports.
+> - Builds on Release 1: the AI Studio and its four website designs, and sign-in with
+>   Google, Microsoft or an email code.
 > Reports: [A](docs/phase-reports/phase-a.md) · [B](docs/phase-reports/phase-b.md) ·
-> [C](docs/phase-reports/phase-c.md) · [Release 1](docs/phase-reports/release-1.md).
+> [C](docs/phase-reports/phase-c.md) · [Release 1](docs/phase-reports/release-1.md) ·
+> [D](docs/phase-reports/phase-d.md).
 
 ## Stack
 
@@ -43,6 +46,12 @@ Useful places:
 - **`/studio/`: the platform console and AI Studio** (`platform-admin@example.test` or
   `team@example.test`). Use **Add a mutt with AI**, describe the mutt, and compare the
   four designs. See [docs/studio.md](docs/studio.md)
+- `/{slug}/manage/counter/`: **the counter**: mobile number → devotee → seva or
+  donation → payment → receipt (`seva-operator@sample-bengaluru.example.test`). Also
+  Seva bookings, Sevas, Calendar, Donations, Funds & campaigns, Reports and Receipts &
+  tax in the mutt console. See [docs/temple-services.md](docs/temple-services.md)
+- `/{slug}/sevas/`, `/{slug}/calendar/`, `/{slug}/donate/`: public sevas (free sevas
+  bookable online), festivals and campaigns
 - `/{slug}/manage/media/`: **Photos & videos** for mutt admins: upload photos, share
   YouTube links, choose the cover photo
 - `/register/`: self-registration (off by default; `SELF_REGISTRATION_ENABLED`)
@@ -88,6 +97,7 @@ for using a real (free) SMTP server.
 - [Security](docs/security.md)
 - [Testing](docs/testing.md)
 - [Platform console and AI Studio](docs/studio.md)
+- [Temple services: calendar, sevas, donations, receipts](docs/temple-services.md)
 - [Websites (Wagtail)](docs/cms.md)
 - [Files, storage & Google Drive](docs/google-drive.md)
 - [Email and sign-in codes](docs/email.md)

@@ -1,0 +1,30 @@
+{% load static i18n money %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>{% translate "Receipt" %} {{ receipt.number }} · {{ mutt.name }}</title>
+<link rel="stylesheet" href="{% static 'css/console.css' %}"></head>
+<body class="console receipt-page">
+<main class="receipt-wrap" id="main">
+  {% for message in messages %}<div class="alert alert--success" role="status">{{ message }}</div>{% endfor %}
+  <article class="receipt{% if receipt.void %} is-void{% endif %}">
+    <header class="receipt__head"><div><b>{{ mutt.name }}</b><small>{{ mutt.locality }}, {{ mutt.state }}</small></div>
+      <div class="receipt__no"><small>{% translate "Receipt" %}</small><b>{{ receipt.number }}</b></div></header>
+    {% if receipt.void %}<p class="receipt__void" role="alert">{% translate "VOID" %} – {{ receipt.void_reason }}</p>{% endif %}
+    <dl class="receipt__rows">
+      <dt>{% translate "Date" %}</dt><dd>{{ receipt.issued_at|date:"j M Y, g:i A" }}</dd>
+      <dt>{% translate "Received from" %}</dt><dd>{{ receipt.payer_name }}</dd>
+      <dt>{% translate "For" %}</dt><dd>{{ receipt.description }}</dd>
+      {% for s in sankalpa %}<dt>{{ s.label }}</dt><dd>{{ s.value }}</dd>{% endfor %}
+      <dt>{% translate "Amount" %}</dt><dd class="receipt__amount">{% if receipt.amount_paise %}{{ receipt.amount_paise|inr }}{% else %}{% translate "Free" %}{% endif %}</dd>
+      {% if receipt.payment_mode and receipt.payment_mode != "FREE" %}<dt>{% translate "Paid by" %}</dt><dd>{{ receipt.payment_mode|title }}{% if receipt.payment_reference %} ({{ receipt.payment_reference }}){% endif %}</dd>{% endif %}
+    </dl>
+    {% if receipt.booking.seva.presence_required %}<p class="receipt__note">🙏 {% translate "Please be present at the mutt for this seva." %}</p>{% endif %}
+    {% if receipt.booking.seva.receipt_note %}<p class="receipt__note">{{ receipt.booking.seva.receipt_note }}</p>{% endif %}
+    {% if receipt.tax_statement %}<p class="receipt__tax">{{ receipt.tax_statement }}</p>{% endif %}
+    <footer class="receipt__foot">
+      <a class="btn btn--primary" href="{{ pdf_url }}">{% translate "Download PDF" %}</a>
+      {% if staff %}<a class="btn" href="../../counter/">{% translate "Next devotee" %}</a>{% endif %}
+    </footer>
+  </article>
+  <p class="receipt__fine">{% translate "Keep this link private: anyone with it can see this receipt." %}</p>
+</main>
+</body></html>

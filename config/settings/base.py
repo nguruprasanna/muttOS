@@ -50,6 +50,12 @@ INSTALLED_APPS = [
     "apps.documents",
     "apps.plans",
     "apps.studio",
+    "apps.devotees",
+    "apps.calendars",
+    "apps.sevas",
+    "apps.campaigns",
+    "apps.donations",
+    "apps.receipts",
 ]
 
 MIDDLEWARE = [
@@ -129,6 +135,7 @@ CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_BEAT_SCHEDULE = {
     "worker-heartbeat": {"task": "core.heartbeat", "schedule": 60.0},
     "drive-health": {"task": "integrations.check_all_drive_connections", "schedule": 6 * 3600.0},
+    "seva-expire-unpaid": {"task": "sevas.expire_unpaid", "schedule": 3600.0},
 }
 WORKER_HEARTBEAT_MAX_AGE_SECONDS = 300
 

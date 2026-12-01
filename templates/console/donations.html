@@ -1,0 +1,17 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money %}
+{% block title %}{% translate "Donations" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><h1>{% translate "Donations" %}</h1><p>{% blocktranslate with t=total|inr %}{{ t }} received in this period{% endblocktranslate %}</p></div>
+  <div class="row"><form method="get" class="row"><label class="visually-hidden" for="from">{% translate "From" %}</label><input id="from" type="date" name="from" value="{{ start|date:'Y-m-d' }}"><label class="visually-hidden" for="to">{% translate "To" %}</label><input id="to" type="date" name="to" value="{{ end|date:'Y-m-d' }}"><button class="btn" type="submit">{% translate "Show" %}</button></form>
+  {% if can_record %}<a class="btn btn--primary" href="../counter/">{% translate "Record a donation" %}</a>{% endif %}</div></div>
+<section class="panel"><div class="panel__body">{% if rows %}<div class="table-wrap"><table class="table">
+  <thead><tr><th>{% translate "Date" %}</th><th>{% translate "Receipt" %}</th><th>{% translate "Donor" %}</th><th>{% translate "For" %}</th><th>{% translate "Amount" %}</th><th>{% translate "Paid by" %}</th><th><span class="visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
+  <tbody>{% for d in rows %}<tr class="{% if d.status == 'VOIDED' %}is-void{% endif %}">
+    <td>{{ d.received_at|date:"j M, g:i A" }}</td>
+    <td>{% if d.receipt %}<a href="../receipts/{{ d.receipt.pk }}/">{{ d.receipt.number }}</a>{% endif %}{% if d.receipt.tax_statement %} <span class="chip chip--info">80G</span>{% endif %}</td>
+    <td>{{ d.donor_name }}</td><td>{{ d.fund.name }}{% if d.campaign %}<br><small class="u-muted">{{ d.campaign.title }}</small>{% endif %}</td>
+    <td><b>{{ d.amount_paise|inr }}</b>{% if d.status == "VOIDED" %} <span class="chip chip--bad">{% translate "Void" %}</span>{% endif %}</td><td>{{ d.payment_mode|title }}</td>
+    <td>{% if can_void and d.status == "RECORDED" %}<details class="inline-menu"><summary class="btn btn--sm btn--ghost">{% translate "Cancel" %}</summary><form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="donation" value="{{ d.pk }}"><div class="field"><label for="r-{{ d.pk }}">{% translate "Reason" %}</label><input id="r-{{ d.pk }}" name="reason" required maxlength="200"></div><button class="btn" type="submit">{% translate "Cancel donation (void receipt)" %}</button></form></details>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">{% translate "No donations in this period." %}</p>{% endif %}</div></section>
+{% endblock %}

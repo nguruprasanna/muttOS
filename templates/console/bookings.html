@@ -1,0 +1,33 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% translate "Seva bookings" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><h1>{% translate "Seva bookings" %}</h1><p>{{ day|date:"l, j F Y" }}{% if reserved %} · <span class="chip chip--warn">{% blocktranslate count n=reserved %}{{ n }} reserved, not paid{% plural %}{{ n }} reserved, not paid{% endblocktranslate %}</span>{% endif %}</p></div>
+  <div class="row">
+    <a class="btn" href="?day={{ prev|date:'Y-m-d' }}" aria-label="{% translate 'Previous day' %}">‹</a>
+    <form method="get" class="row"><input type="date" name="day" value="{{ day|date:'Y-m-d' }}" aria-label="{% translate 'Day' %}"><button class="btn" type="submit">{% translate "Go" %}</button></form>
+    <a class="btn" href="?day={{ next|date:'Y-m-d' }}" aria-label="{% translate 'Next day' %}">›</a>
+    <a class="btn btn--primary" href="../counter/">{% translate "New booking" %}</a>
+  </div>
+</div>
+{% if instances %}<div class="grid grid--kpi">{% for i in instances %}<div class="panel kpi"><small>{{ i.seva.name }}</small><b>{{ i.booked }}{% if i.capacity %}<span class="kpi__of"> / {{ i.capacity }}</span>{% endif %}</b><span>{% translate "booked" %}</span></div>{% endfor %}</div>{% endif %}
+<section class="panel">
+  <div class="panel__head"><h2>{% translate "Bookings" %} <span class="chip">{{ rows|length }}</span></h2>
+    <div class="chips">{% for value, label in statuses %}<a class="chip{% if status == value %} chip--ok{% endif %}" href="?day={{ day|date:'Y-m-d' }}&amp;status={{ value }}">{{ label }}</a>{% endfor %}{% if status %}<a class="chip" href="?day={{ day|date:'Y-m-d' }}">{% translate "All" %}</a>{% endif %}</div></div>
+  <div class="panel__body">{% if rows %}<ul class="posts">{% for b in rows %}
+    <li class="post booking">
+      <div class="post__body"><b>{{ b.seva_name }}{% if b.quantity > 1 %} × {{ b.quantity }}{% endif %} – {{ b.devotee_name }}</b>
+        <small>{% if b.performed_for %}{% translate "for" %} {{ b.performed_for }} · {% endif %}{% for s in b.sankalpa.all %}{{ s.label }}: {{ s.value }}{% if not forloop.last %} · {% endif %}{% endfor %}</small>
+        <span><span class="chip {% if b.status == 'CONFIRMED' or b.status == 'COMPLETED' %}chip--ok{% elif b.status == 'RESERVED' %}chip--warn{% else %}chip--bad{% endif %}">{{ b.get_status_display }}</span> <span class="chip">{{ b.get_channel_display }}</span>{% if b.amount_paise %} <span class="chip">{{ b.amount_paise|inr }}</span>{% endif %}{% if b.refund_due %} <span class="chip chip--bad">{% translate "Refund due" %}</span>{% endif %}</span></div>
+      <div class="post__actions">
+        {% if b.receipt %}<a class="btn btn--sm btn--ghost" href="../receipts/{{ b.receipt.pk }}/">{% translate "Receipt" %}</a>{% endif %}
+        {% if b.status == "CONFIRMED" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="complete"><input type="hidden" name="booking" value="{{ b.pk }}"><button class="btn btn--sm" type="submit">✓ {% translate "Performed" %}</button></form>{% endif %}
+        {% if b.status == "RESERVED" %}<details class="inline-menu"><summary class="btn btn--sm btn--primary">{% translate "Take payment" %}</summary>
+          <form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="action" value="pay"><input type="hidden" name="booking" value="{{ b.pk }}">{% include "console/_paymodes.html" %}<button class="btn btn--primary" type="submit">{% blocktranslate with a=b.amount_paise|inr %}Received {{ a }}{% endblocktranslate %}</button></form></details>{% endif %}
+        {% if can_cancel and b.status == "RESERVED" or can_cancel and b.status == "CONFIRMED" %}<details class="inline-menu"><summary class="btn btn--sm btn--ghost">{% translate "Cancel" %}</summary>
+          <form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input type="hidden" name="booking" value="{{ b.pk }}"><div class="field"><label for="reason-{{ b.pk }}">{% translate "Reason" %}</label><input id="reason-{{ b.pk }}" name="reason" required maxlength="200"></div><button class="btn" type="submit">{% translate "Cancel booking" %}</button></form></details>{% endif %}
+      </div>
+    </li>{% endfor %}</ul>{% else %}<p class="empty">{% translate "No bookings for this day." %}</p>{% endif %}</div>
+</section>
+{% endblock %}

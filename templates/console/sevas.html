@@ -1,0 +1,33 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% translate "Sevas" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><h1>{% translate "Sevas" %}</h1><p>{% translate "What devotees can book, when, and for how much." %}</p></div>
+  <a class="btn btn--primary" href="new/"><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "Add a seva" %}</a></div>
+<div class="media-layout media-layout--wide">
+  <section class="panel">
+    <div class="panel__head"><h2>{% translate "Catalogue" %} <span class="chip">{{ sevas|length }}</span></h2></div>
+    <div class="panel__body">{% if sevas %}<ul class="posts">{% for s in sevas %}
+      <li class="post"><div class="post__body"><b>{{ s.name }}</b>
+        <small>{% if s.amount_paise %}{{ s.amount_paise|inr }}{% else %}{% translate "Free" %}{% endif %}{% if s.time_of_day %} · {{ s.time_of_day|time:"g:i A" }}{% endif %}{% if s.capacity_per_day %} · {% blocktranslate with n=s.capacity_per_day %}{{ n }} per day{% endblocktranslate %}{% endif %}{% if s.weekdays %} · {% translate "some days only" %}{% endif %}{% if s.blocked_tags %} · {% translate "not on" %} {{ s.blocked_tags|join:", " }}{% endif %}</small>
+        <span>{% if s.active %}<span class="chip chip--ok">{% translate "Offered" %}</span>{% else %}<span class="chip">{% translate "Not offered" %}</span>{% endif %}{% if s.online %} <span class="chip">{% translate "Website" %}</span>{% endif %}{% if s.at_counter %} <span class="chip">{% translate "Counter" %}</span>{% endif %}</span></div>
+        <div class="post__actions"><a class="btn btn--sm" href="{{ s.pk }}/">{% translate "Edit" %}</a></div></li>
+    {% endfor %}</ul>{% else %}<p class="empty">{% translate "No sevas yet. Add the first one." %}</p>{% endif %}</div>
+  </section>
+  <section class="panel">
+    <div class="panel__head"><h2>{% translate "Details asked at booking" %}</h2></div>
+    <div class="panel__body form">
+      <ul class="list-plain">{% for f in fields %}<li><span>{{ f.label }}{% if f.required %} *{% endif %} <small class="u-muted">{{ f.get_kind_display }}{% if f.seva %} · {{ f.seva.name }}{% else %} · {% translate "all sevas" %}{% endif %}</small></span>
+        <form method="post" action="fields/">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="field" value="{{ f.pk }}"><button class="btn btn--sm btn--ghost" type="submit" title="{% translate 'Remove' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg><span class="visually-hidden">{% translate "Remove" %} {{ f.label }}</span></button></form></li>{% empty %}<li class="u-muted">{% translate "None." %}</li>{% endfor %}</ul>
+      <form method="post" action="fields/" class="form">{% csrf_token %}<input type="hidden" name="action" value="add">
+        <div class="field"><label for="f-label">{% translate "Add a detail (e.g. Rashi)" %}</label><input id="f-label" name="label" maxlength="80" required></div>
+        <div class="form form--2"><div class="field"><label for="f-kind">{% translate "Type" %}</label><select id="f-kind" name="kind">{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="f-seva">{% translate "For" %}</label><select id="f-seva" name="seva"><option value="">{% translate "All sevas" %}</option>{% for s in sevas %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div></div>
+        <div class="field"><label for="f-choices">{% translate "Choices, one per line (for a list)" %}</label><textarea id="f-choices" name="choices" rows="3"></textarea></div>
+        <label class="field--check"><input type="checkbox" name="required" value="1"> {% translate "Required" %}</label>
+        <button class="btn" type="submit">{% translate "Add" %}</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

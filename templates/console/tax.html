@@ -1,0 +1,23 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Receipts & tax" %} · {{ tenant.name }}<form method="post" class="panel u-mt"><input type="hidden" name="action" value="funds">{% csrf_token %}
+  <div class="panel__head"><h2>{% translate "Funds that may get 80G receipts" %}</h2></div>
+  <div class="panel__body form">
+    <p class="u-muted">{% translate "A receipt mentions 80G only when the mutt's 80G approval above is valid on the day AND the donation went to a fund ticked here. Seva payments and foreign contributions never do." %}</p>
+    {% for f in funds %}<label class="field--check"><input type="checkbox" name="eligible" value="{{ f.pk }}" {% if f.eligible_80g %}checked{% endif %}> {{ f.name }}{% if f.purpose %} <small class="u-muted">– {{ f.purpose }}</small>{% endif %}</label>{% endfor %}
+    <div><button class="btn" type="submit">{% translate "Save fund settings" %}</button></div>
+  </div></form>
+{% endblock %}
+{% block content %}
+<div class="topbar"><div><h1>{% translate "Receipts & tax settings" %}</h1><p>{% translate "Recorded by the mutt's accountant. The platform never decides tax or FCRA status: receipts mention 80G only when these settings and the fund say so." %}</p></div></div>
+<div class="role-note" role="note"><div><b>{% translate "Please check with your CA." %}</b><br>{% translate "Foreign contributions stay switched off unless an FCRA registration or prior permission is recorded here." %}</div></div>
+<form method="post" class="panel"><div class="panel__body form form--2">{% csrf_token %}{% include "console/_form.html" %}</div>
+  <div class="panel__body"><button class="btn btn--primary" type="submit">{% translate "Save" %}</button></div></form>
+<form method="post" class="panel u-mt"><input type="hidden" name="action" value="funds">{% csrf_token %}
+  <div class="panel__head"><h2>{% translate "Funds that may get 80G receipts" %}</h2></div>
+  <div class="panel__body form">
+    <p class="u-muted">{% translate "A receipt mentions 80G only when the mutt's 80G approval above is valid on the day AND the donation went to a fund ticked here. Seva payments and foreign contributions never do." %}</p>
+    {% for f in funds %}<label class="field--check"><input type="checkbox" name="eligible" value="{{ f.pk }}" {% if f.eligible_80g %}checked{% endif %}> {{ f.name }}{% if f.purpose %} <small class="u-muted">– {{ f.purpose }}</small>{% endif %}</label>{% endfor %}
+    <div><button class="btn" type="submit">{% translate "Save fund settings" %}</button></div>
+  </div></form>
+{% endblock %}

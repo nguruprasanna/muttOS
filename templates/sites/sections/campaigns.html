@@ -1,0 +1,9 @@
+{% load i18n money %}{% if site.campaigns %}<section class="s-section s-section--tint">
+  <div class="wrap">
+    {% translate "Support the mutt" as t %}{% translate "Campaigns" as e %}{% include "sites/sections/_head.html" with title=t eyebrow=e %}
+    <div class="s-campaigns">{% for c in site.campaigns %}
+      <a class="s-campaign" href="{{ c.url }}"><h3>{{ c.title }}</h3>{% if c.summary %}<p>{{ c.summary }}</p>{% endif %}
+        {% include "sites/partials/progress.html" with raised=c.raised target=c.target percent=c.percent %}</a>
+    {% endfor %}</div>
+  </div>
+</section>{% endif %}

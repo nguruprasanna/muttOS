@@ -1,0 +1,11 @@
+{% load i18n money %}{% if site.sevas %}<section class="s-section">
+  <div class="wrap">
+    {% translate "Sevas" as t %}{% translate "Offer a seva" as e %}{% include "sites/sections/_head.html" with title=t eyebrow=e %}
+    <div class="s-sevas">{% for s in site.sevas %}
+      <a class="s-seva" href="{{ s.url }}"><span class="s-seva__name">{{ s.name }}</span>
+        {% if s.description %}<span class="s-seva__text">{{ s.description|truncatewords:18 }}</span>{% endif %}
+        <span class="s-seva__price">{% if s.amount %}{{ s.amount|inr }}{% else %}{% translate "Free" %}{% endif %}</span></a>
+    {% endfor %}</div>
+    <p class="s-more"><a class="s-btn s-btn--ghost" href="{{ site.sevas_url }}">{% translate "All sevas" %}</a></p>
+  </div>
+</section>{% endif %}

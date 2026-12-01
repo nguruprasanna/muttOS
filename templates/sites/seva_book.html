@@ -1,0 +1,38 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block eyebrow %}<p class="s-eyebrow">{% if seva.amount_paise %}{{ seva.amount_paise|inr }}{% else %}{% translate "Free seva" %}{% endif %}{% if seva.time_of_day %} · {{ seva.time_of_day|time:"g:i A" }}{% endif %}</p>{% endblock %}
+{% block subhead %}{% if seva_description %}<p class="s-lead s-lead--center">{{ seva_description }}</p>{% endif %}{% endblock %}
+{% block page_content %}
+<div class="s-book">
+  {% if can_book_online %}
+  <form method="post" class="s-form" novalidate>{% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="s-message s-message--error" role="alert">{{ e }}</p>{% endfor %}
+    <fieldset class="s-days"><legend>{% translate "1. Choose the day" %}</legend>
+      {% for d in days %}<label class="s-day-choice{% if not d.open %} is-closed{% endif %}">
+        <input type="radio" name="day" value="{{ d.day|date:'Y-m-d' }}" {% if not d.open %}disabled{% endif %} {% if chosen == d.day|date:'Y-m-d' %}checked{% endif %} required>
+        <span class="s-day-choice__wd">{{ d.day|date:"D" }}</span><b>{{ d.day|date:"j" }}</b><span>{{ d.day|date:"M" }}</span>
+        <small>{% if d.open %}{% if d.remaining is not None %}{% blocktranslate count n=d.remaining %}{{ n }} place{% plural %}{{ n }} places{% endblocktranslate %}{% else %}{% translate "Open" %}{% endif %}{% else %}{{ d.reason }}{% endif %}</small>
+      </label>{% endfor %}
+    </fieldset>
+    <fieldset class="s-fields"><legend>{% translate "2. Your details" %}</legend>
+      {% for f in form.visible_fields %}<div class="s-field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="s-field__error">{{ e }}</p>{% endfor %}</div>{% endfor %}
+      {% for f in fields %}<div class="s-field"><label for="field_{{ f.pk }}">{{ f.label }}{% if not f.required %} <small>({% translate "optional" %})</small>{% endif %}</label>
+        {% if f.kind == "CHOICE" %}<select id="field_{{ f.pk }}" name="field_{{ f.pk }}" {% if f.required %}required{% endif %}><option value="">—</option>{% for c in f.choice_list %}<option>{{ c }}</option>{% endfor %}</select>
+        {% elif f.kind == "DATE" %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" type="date" {% if f.required %}required{% endif %}>
+        {% else %}<input id="field_{{ f.pk }}" name="field_{{ f.pk }}" maxlength="200" {% if f.required %}required{% endif %}>{% endif %}</div>{% endfor %}
+    </fieldset>
+    <button class="s-btn s-btn--primary s-btn--block" type="submit">{% translate "Book this seva" %}</button>
+    <p class="s-fine">{% translate "We use your mobile number and email only for this booking and its receipt." %}</p>
+  </form>
+  {% else %}
+  <div class="s-notice">
+    <h2>{% translate "Book at the mutt" %}</h2>
+    <p>{% translate "Online payment is not available yet. Please book this seva at the mutt counter." %}</p>
+    {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}
+    {% if site.visit.address %}<p>{{ site.visit.address|linebreaksbr }}</p>{% endif %}
+    <h3>{% translate "Upcoming dates" %}</h3>
+    <ul class="s-daylist">{% for d in days|slice:":10" %}<li class="{% if not d.open %}is-closed{% endif %}"><b>{{ d.day|date:"D j M" }}</b> {% if d.open %}{% if d.remaining is not None %}– {% blocktranslate count n=d.remaining %}{{ n }} place left{% plural %}{{ n }} places left{% endblocktranslate %}{% endif %}{% else %}– {{ d.reason }}{% endif %}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

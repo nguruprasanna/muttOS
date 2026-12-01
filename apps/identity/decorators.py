@@ -67,3 +67,25 @@ def recent_auth_required(view: View) -> View:
         return view(request, *args, **kwargs)
 
     return wrapper
+
+
+def tenant_any_capability_required(*capabilities: Capability) -> Callable[[View], View]:
+    """Require a member of ``request.tenant`` holding at least one of ``capabilities``."""
+
+    def decorator(view: View) -> View:
+        @wraps(view)
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+            from .permissions import tenant_capabilities
+
+            tenant = getattr(request, "tenant", None)
+            if tenant is None:
+                raise Http404
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path())
+            if not set(capabilities) & tenant_capabilities(request.user, tenant):
+                raise PermissionDenied
+            return view(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator

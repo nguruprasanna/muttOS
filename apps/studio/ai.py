@@ -29,7 +29,18 @@ logger = logging.getLogger("muttos.studio")
 
 TEMPLATES = ["DIVYA", "UTSAVA", "SHANTI", "PARAMPARA"]
 PALETTES = ["SAFFRON", "KUMKUM", "TULASI", "PEACOCK", "LOTUS", "WHITE"]
-SECTIONS = ["highlights", "about", "timings", "events", "news", "gallery", "visit", "cta"]
+SECTIONS = [
+    "highlights",
+    "sevas",
+    "about",
+    "timings",
+    "events",
+    "campaigns",
+    "news",
+    "gallery",
+    "visit",
+    "cta",
+]
 
 
 # --- Output schema ----------------------------------------------------------------------
@@ -75,7 +86,18 @@ class DesignOption(BaseModel):
     subheadline: str
     rationale: str = Field(description="One sentence: why this design suits the mutt")
     section_order: list[
-        Literal["highlights", "about", "timings", "events", "news", "gallery", "visit", "cta"]
+        Literal[
+            "highlights",
+            "sevas",
+            "about",
+            "timings",
+            "events",
+            "campaigns",
+            "news",
+            "gallery",
+            "visit",
+            "cta",
+        ]
     ]
 
 

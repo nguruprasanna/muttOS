@@ -411,3 +411,56 @@ body.site[data-palette="white"][data-template] { --paper: #ffffff; --ink: #1f1b1
 [data-template="shanti"] .s-lead--intro { text-align: left; margin-left: 0; }
 .s-messages { padding-top: 1rem; } .s-message { margin: 0 0 .5rem; padding: .85rem 1.1rem; border-radius: 12px; background: #e7f6ec; color: #14532d; font-weight: 550; }
 .s-message--error { background: #fdecec; color: #7f1d1d; }
+
+/* ---------- Sevas, calendar, campaigns (Phase D) ---------- */
+.s-sevas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); max-width: 64rem; margin: 0 auto; }
+.s-seva { display: grid; gap: .35rem; align-content: start; padding: 1.25rem 1.4rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink) !important; transition: transform .15s ease, box-shadow .15s ease; min-height: 7.5rem; }
+.s-seva:hover, .s-seva:focus-visible { transform: translateY(-2px); box-shadow: var(--shadow); }
+.s-seva__name { font-family: var(--font-head); font-size: 1.2rem; font-weight: 600; }
+.s-seva__text, .s-seva__meta { color: var(--muted); font-size: .95rem; }
+.s-seva__price { margin-top: auto; font-weight: 700; color: var(--primary-deep); font-size: 1.1rem; }
+.s-book { max-width: 44rem; margin: 0 auto; }
+.s-form fieldset { border: 0; margin: 0 0 2rem; padding: 0; }
+.s-form legend { font-family: var(--font-head); font-size: 1.35rem; font-weight: 600; margin-bottom: 1rem; }
+.s-days { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+.s-days legend { grid-column: 1 / -1; }
+.s-day-choice { position: relative; display: grid; justify-items: center; gap: .1rem; padding: .75rem .4rem; border: 2px solid var(--line); border-radius: 14px;
+  background: #fff; cursor: pointer; text-align: center; min-height: 6.5rem; }
+.s-day-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.s-day-choice b { font-size: 1.6rem; line-height: 1.1; }
+.s-day-choice__wd { text-transform: uppercase; font-size: .78rem; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.s-day-choice small { font-size: .74rem; color: var(--muted); line-height: 1.2; }
+.s-day-choice:has(input:checked) { border-color: var(--primary); background: var(--tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent); }
+.s-day-choice:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.s-day-choice.is-closed { opacity: .55; cursor: not-allowed; background: var(--soft); }
+.s-fields { display: grid; gap: 1rem; }
+.s-field { display: grid; gap: .35rem; }
+.s-field label { font-weight: 600; }
+.s-field input, .s-field select, .s-field textarea { min-height: 52px; padding: .7rem .9rem; border: 1.5px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 12px; font: inherit; background: #fff; color: var(--ink); }
+.s-field input:focus, .s-field select:focus { outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent); border-color: var(--primary); }
+.s-field__error { margin: 0; color: #9b1c1c; font-weight: 600; font-size: .9rem; }
+.s-btn--block { width: 100%; font-size: 1.1rem; min-height: 56px; }
+.s-fine { color: var(--muted); font-size: .88rem; text-align: center; }
+.s-notice { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.75rem; margin: 2rem auto 0; max-width: 44rem; }
+.s-notice h2 { font-family: var(--font-head); margin: 0 0 .5rem; }
+.s-daylist { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .4rem; }
+.s-daylist li { padding: .55rem .8rem; border-radius: 10px; background: var(--soft); }
+.s-daylist li.is-closed { color: var(--muted); }
+.s-source { font-size: .8rem; color: var(--muted); }
+.s-campaigns { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); max-width: 64rem; margin: 0 auto 1rem; }
+.s-campaign { display: grid; gap: .5rem; align-content: start; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem;
+  text-decoration: none; color: var(--ink) !important; transition: transform .15s ease, box-shadow .15s ease; }
+.s-campaign:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.s-campaign h3 { font-family: var(--font-head); font-size: 1.3rem; margin: 0; }
+.s-campaign p { margin: 0; color: var(--muted); }
+.s-progress progress { width: 100%; height: 12px; appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 14%, #fff); color: var(--primary); }
+.s-progress progress::-webkit-progress-bar { background: color-mix(in srgb, var(--primary) 14%, #fff); border-radius: 999px; }
+.s-progress progress::-webkit-progress-value { background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 999px; }
+.s-progress progress::-moz-progress-bar { background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 999px; }
+.s-progress p { margin: .35rem 0 0; color: var(--ink); }
+.s-campaign-page { max-width: 48rem; margin: 0 auto; display: grid; gap: 1.25rem; }
+.s-campaign-page__img { width: 100%; border-radius: var(--radius); }
+.s-story { font-size: 1.08rem; }
+.s-supporters { text-align: center; color: var(--muted); }

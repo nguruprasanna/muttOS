@@ -1,0 +1,11 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block subhead %}<p class="s-lead s-lead--center">{% translate "Choose a seva to see the dates and book." %}</p>{% endblock %}
+{% block page_content %}
+  {% if cards %}<div class="s-sevas s-sevas--full">{% for c in cards %}
+    <a class="s-seva" href="{{ c.seva.pk }}/"><span class="s-seva__name">{{ c.name }}</span>
+      {% if c.description %}<span class="s-seva__text">{{ c.description }}</span>{% endif %}
+      <span class="s-seva__meta">{% if c.seva.time_of_day %}🕰️ {{ c.seva.time_of_day|time:"g:i A" }}{% endif %}{% if c.seva.presence_required %} · {% translate "Please be present" %}{% endif %}</span>
+      <span class="s-seva__price">{% if c.seva.amount_paise %}{{ c.seva.amount_paise|inr }}{% else %}{% translate "Free" %}{% endif %}</span></a>
+  {% endfor %}</div>{% else %}<p class="s-empty">{% translate "Sevas will appear here." %}</p>{% endif %}
+{% endblock %}

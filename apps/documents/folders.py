@@ -15,6 +15,7 @@ FOLDERS: dict[str, tuple[tuple[str, ...], Any, bool]] = {
     "website_documents": (("Website documents",), _("Website documents"), False),
     "finance_expenses": (("Finance", "{fy}", "Expenses"), _("Expenses"), False),
     "finance_donations": (("Finance", "{fy}", "Donations"), _("Donations"), False),
+    "finance_receipts": (("Finance", "{fy}", "Receipts"), _("Receipts"), False),
     "whatsapp_inbox": (("WhatsApp Inbox",), _("WhatsApp inbox"), False),
 }
 

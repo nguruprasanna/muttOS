@@ -127,6 +127,9 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
         "/a11y-site/events/",
         "/a11y-site/news/",
         "/a11y-site/photos/",
+        "/a11y-site/sevas/",
+        "/a11y-site/calendar/",
+        "/a11y-site/donate/",
     ]
     staff = [
         "/register/",
@@ -134,6 +137,15 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
         "/a11y-site/manage/media/",
         "/a11y-site/manage/news/",
         "/a11y-site/manage/design/",
+        "/a11y-site/manage/counter/",
+        "/a11y-site/manage/bookings/",
+        "/a11y-site/manage/sevas/",
+        "/a11y-site/manage/sevas/new/",
+        "/a11y-site/manage/calendar/",
+        "/a11y-site/manage/donations/",
+        "/a11y-site/manage/campaigns/",
+        "/a11y-site/manage/tax/",
+        "/a11y-site/manage/reports/",
         "/a11y-site/manage/profile/",
         "/a11y-site/manage/documents/",
     ]
@@ -295,5 +307,64 @@ def test_mutt_admin_adds_photos_and_a_video_and_visitors_browse_them(
     visitor.get_by_role("button", name="Close").click()
     expect(viewer.locator("iframe")).to_have_count(0)  # closing stops the video
     visitor.context.close()  # no requests may still be in flight when the DB is flushed
+    page.context.close()
+    assert csp == [] and public_csp == [], (csp, public_csp)
+
+
+def test_counter_operator_books_a_seva_and_prints_a_receipt(live_server, browser, settings) -> None:  # type: ignore[no-untyped-def]
+    """Phase D gate: mobile → devotee → seva → pay → receipt (+ PDF), and a devotee
+    books a free seva on a phone."""
+    from apps.identity.roles import Role
+    from apps.sevas.models import Seva
+    from apps.tenants.context import tenant_context
+    from tests.factories import add_member
+
+    settings.PLATFORM_PUBLIC_URL = live_server.url
+    tenant, _owner = make_cms_tenant(
+        "seva-mutt", name="Seva Mutt", owner_email="owner@seva.example.test"
+    )
+    add_member(tenant, make_user("counter@seva.example.test"), Role.SEVA_OPERATOR)
+    with tenant_context(tenant):
+        Seva.objects.create(name="Panchamrita Abhisheka", amount_paise=101_00, capacity_per_day=10)
+        Seva.objects.create(name="Archana", amount_paise=0)
+    page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    csp = _watch_csp(page)
+    page.goto(f"{live_server.url}/accounts/login/")
+    page.get_by_role("link", name="Continue with Google").click()
+    page.get_by_label("Google account email").fill("counter@seva.example.test")
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(re.compile(r"/seva-mutt/manage/$"))
+    expect(page.get_by_text("You run the counter")).to_be_visible()
+
+    page.get_by_role("link", name="Open counter").click()
+    page.get_by_label("Devotee's mobile number").fill("98450 12345")
+    page.get_by_role("button", name="Find").click()
+    page.get_by_label("Name", exact=True).fill("Lakshmi")
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_role("link", name=re.compile("Panchamrita Abhisheka")).click()
+    page.locator("label.paymode", has_text="UPI").click()
+    page.get_by_label("Reference (UPI/cheque number, optional)").fill("UTR123")
+    page.get_by_role("button", name="Take payment & print receipt").click()
+    expect(page.get_by_text("Booked and paid")).to_be_visible()
+    expect(page.locator(".receipt__amount")).to_have_text("₹101")
+    from urllib.parse import urljoin
+
+    href = page.get_by_role("link", name="Download PDF").get_attribute("href") or ""
+    pdf = page.request.get(urljoin(page.url, href))
+    assert pdf.headers["content-type"] == "application/pdf" and pdf.body().startswith(b"%PDF")
+
+    phone = browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    ).new_page()
+    public_csp = _watch_csp(phone)
+    phone.goto(f"{live_server.url}/seva-mutt/sevas/")
+    phone.get_by_role("link", name=re.compile("Archana")).click()
+    phone.locator("label.s-day-choice:not(.is-closed)").first.tap()
+    phone.get_by_label("Your name").fill("Online Devotee")
+    phone.get_by_label("Mobile number").fill("9123456780")
+    phone.get_by_role("button", name="Book this seva").click()
+    expect(phone.get_by_text("Your seva is booked.")).to_be_visible()
+    expect(phone).to_have_url(re.compile(r"/r/[0-9a-f-]{36}/$"))
+    phone.context.close()
     page.context.close()
     assert csp == [] and public_csp == [], (csp, public_csp)

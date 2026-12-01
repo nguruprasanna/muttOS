@@ -13,6 +13,7 @@ from typing import Any
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import (
     DEFAULT_SECTIONS,
@@ -71,9 +72,20 @@ def gallery_videos(items: Any) -> list[dict[str, Any]]:
     ]
 
 
+NEW_SECTIONS = {"sevas": "highlights", "campaigns": "events"}  # section -> place after
+
+
 def _sections(order: list[str] | None) -> list[str]:
     chosen = [s for s in (order or []) if s in SECTION_CHOICES]
-    return chosen or list(DEFAULT_SECTIONS)
+    if not chosen:
+        return list(DEFAULT_SECTIONS)
+    # Sites designed before sevas/campaigns existed get them in a sensible place; each
+    # section renders only when the mutt has something to show.
+    for section, after in NEW_SECTIONS.items():
+        if section not in chosen:
+            at = chosen.index(after) + 1 if after in chosen else min(1, len(chosen))
+            chosen.insert(at, section)
+    return chosen
 
 
 def _parse_time(value: Any) -> Any:
@@ -167,6 +179,58 @@ def _live_collections(home: TenantHomePage, request: Any, current: Any = None) -
         "login_url": (home.get_url(request) or "/").rstrip("/") + "/login/",
         "manage_url": (home.get_url(request) or "/").rstrip("/") + "/manage/",
         "languages": languages if len(languages) > 1 else [],
+        **_temple_services(home, request, menu),
+    }
+
+
+def _temple_services(
+    home: TenantHomePage, request: Any, menu: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Sevas, festivals and campaigns for the website (Phase D). Links are added to the
+    menu only when there is something to show."""
+    from apps.calendars.services import upcoming
+    from apps.campaigns.services import progress, public_campaigns
+    from apps.sevas.catalogue import translated
+    from apps.sevas.models import Seva
+    from apps.tenants.context import tenant_context
+
+    tenant = home.tenant
+    base = (home.get_url(request) or "/").rstrip("/") + "/"
+    lang = home.locale.language_code
+    with tenant_context(tenant):
+        sevas = list(Seva.objects.filter(active=True).order_by("position", "name")[:6])
+    seva_cards = []
+    for seva in sevas:
+        name, description = translated(seva, lang)
+        seva_cards.append(
+            {
+                "name": name,
+                "description": description,
+                "amount": seva.amount_paise,
+                "url": f"{base}sevas/{seva.pk}/",
+            }
+        )
+    campaigns = [
+        {"title": c.title, "summary": c.summary, "url": f"{base}campaigns/{c.slug}/", **progress(c)}
+        for c in public_campaigns(tenant)[:3]
+    ]
+    festivals = upcoming(tenant, within_days=45)
+    path = getattr(request, "path", "")
+    extra = [
+        (bool(sevas), _("Sevas"), f"{base}sevas/"),
+        (bool(festivals), _("Calendar"), f"{base}calendar/"),
+        (bool(campaigns), _("Donate"), f"{base}donate/"),
+    ]
+    for show, title, url in extra:
+        if show:
+            menu.append({"title": str(title), "url": url, "current": path.startswith(url)})
+    return {
+        "sevas": seva_cards,
+        "sevas_url": f"{base}sevas/",
+        "campaigns": campaigns,
+        "donate_url": f"{base}donate/",
+        "festivals": festivals[:5],
+        "calendar_url": f"{base}calendar/",
     }
 
 
@@ -236,6 +300,9 @@ def build_from_home(home: TenantHomePage, request: Any, current: Any = None) -> 
         "studio_preview": False,
     }
     vm.update(_live_collections(home, request, current))
+    if vm["important_day"] is None and vm["festivals"]:
+        first = vm["festivals"][0]
+        vm["important_day"] = {"title": first.festival_name, "date": first.date}
     if vm["cta"] and not vm["cta"]["url"]:
         vm["cta"]["url"] = vm["events_url"]
     return vm

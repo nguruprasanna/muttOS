@@ -68,6 +68,34 @@
   Applying a design requires the platform `USE_STUDIO` capability and is audited
   (`studio.applied`).
 
+## Added in Phase D
+
+- **Devotee data** (name, mobile, email, gotra, nakshatra, address) is MEDIUM and
+  tenant-owned under RLS.
+  - Never put into audit metadata or logs: audit records only amounts, modes and IDs.
+  - Counter staff look devotees up by exact mobile number. There is no browsing list
+    for the counter role.
+  - Website visitors can never change a stored devotee's details.
+- **Receipts:**
+  - The public link `/r/<token>/` uses a random UUID token, `noindex` and
+    `Cache-Control: no-store`.
+  - The token→tenant lookup is a `SECURITY DEFINER` SQL function
+    (`app_receipt_tenant`) that returns only the tenant ID, with `search_path` pinned,
+    `EXECUTE` revoked from PUBLIC and granted to the runtime role. The receipt is then
+    read under normal RLS.
+- **Money:** integer paise. Capacity is protected by a row lock + CHECK constraint.
+  Receipt numbers are gapless under a row lock + unique constraints.
+- **Separation of duties:** recording donations (`donation.record`), cancelling them
+  (`finance.approve`) and tax settings (`tax.configure`: owner + accounts approval)
+  are separate capabilities.
+- **Foreign contributions** are refused without a recorded FCRA basis (service check
+  + database constraint).
+- **Untrusted IDs** from forms are parsed with `as_uuid`, so malformed values find
+  nothing rather than causing errors.
+- **CSV exports:** formula cells are neutralised (`=`, `+`, `-`, `@` prefixed with
+  `'`), and every export is audited.
+- **Public free-seva booking** is rate-limited per IP (10 per hour).
+
 ## Rules for future phases
 
 - Authorize on **every object lookup**: fetch through the tenant-scoped manager. Never

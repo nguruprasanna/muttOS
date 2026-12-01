@@ -1,0 +1,9 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n %}
+{% block title %}{% if campaign %}{{ campaign.title }}{% else %}{% translate "New campaign" %}{% endif %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><div class="crumbs"><a href="../">{% translate "Funds & campaigns" %}</a></div><h1>{% if campaign %}{{ campaign.title }}{% else %}{% translate "New campaign" %}{% endif %}</h1></div>
+  {% if campaign and campaign.status != "DRAFT" %}<a class="btn" href="../../../campaigns/{{ campaign.slug }}/" target="_blank" rel="noopener">{% translate "View on website" %}</a>{% endif %}</div>
+<form method="post" class="panel"><div class="panel__body form">{% csrf_token %}{% include "console/_form.html" %}
+  <div><button class="btn btn--primary" type="submit">{% translate "Save campaign" %}</button> <a class="btn btn--ghost" href="../">{% translate "Back" %}</a></div></div></form>
+{% endblock %}

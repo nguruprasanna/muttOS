@@ -1,20 +1,34 @@
 {% extends "console/mutt_base.html" %}
-{% load i18n static tenant_urls wagtailimages_tags %}
+{% load i18n static tenant_urls wagtailimages_tags money %}
 {% block title %}{% translate "Overview" %} · {{ tenant.name }}{% endblock %}
 {% block content %}
   <div class="topbar">
     <div><h1>{% translate "Namaskara" %}{% if user.get_short_name %}, {{ user.get_short_name }}{% endif %} 🙏</h1><p>{{ tenant.name }}</p></div>
-    {% if can_media %}<div class="row"><a class="btn" href="{% turl 'tenant:news' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "Write news" %}</a>
-      <a class="btn btn--primary" href="{% turl 'tenant:media' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#image"/></svg>{% translate "Add photos & videos" %}</a></div>{% endif %}
+    <div class="row">{% if "seva.operate" in caps or "donation.record" in caps %}<a class="btn btn--primary" href="{% turl 'tenant:counter' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#card"/></svg>{% translate "Open counter" %}</a>{% endif %}
+    {% if can_media %}<a class="btn" href="{% turl 'tenant:news' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#edit"/></svg>{% translate "Write news" %}</a>
+      <a class="btn" href="{% turl 'tenant:media' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#image"/></svg>{% translate "Add photos & videos" %}</a>{% endif %}</div>
   </div>
 
   <div class="role-note" role="note"><svg class="icon"><use href="{% static 'img/icons.svg' %}#users"/></svg>
     <div><b>{% blocktranslate with role=membership_role|default:_("Platform team") %}Your role: {{ role }}{% endblocktranslate %}</b><br>
     {% if "tenant.manage_members" in caps %}{% translate "You can change everything for this mutt: website, photos, news, design, files, Google Drive, verification and who has access." %}
     {% elif "content.publish" in caps %}{% translate "You can update the website, photos and news and make changes live." %}
+    {% elif "seva.operate" in caps %}{% translate "You run the counter: book sevas, take donations and print receipts." %}
+    {% elif "finance.approve" in caps %}{% translate "You approve accounts: see donations and reports, cancel wrong entries, and keep the receipt and tax settings." %}
     {% elif "content.edit" in caps %}{% translate "You can add photos, news and events. Your changes are saved as drafts, and the owner makes them live." %}
     {% else %}{% translate "You can see this dashboard. Ask the owner if you need to change the website." %}{% endif %}</div>
   </div>
+
+  {% if today_sevas is not None or donations_today is not None or festivals %}
+  <div class="today">
+    {% if today_sevas is not None %}<section class="panel"><div class="panel__head"><h2>{% translate "Today's sevas" %}</h2><a class="btn btn--sm" href="{% turl 'tenant:bookings' %}">{% translate "All bookings" %}</a></div>
+      <div class="panel__body">{% if today_sevas %}<ul class="list-plain">{% for i in today_sevas %}<li><span>{{ i.seva.name }}{% if i.seva.time_of_day %} <small class="u-muted">{{ i.seva.time_of_day|time:"g:i A" }}</small>{% endif %}</span><b>{{ i.booked }}{% if i.capacity %} / {{ i.capacity }}{% endif %}</b></li>{% endfor %}</ul>{% else %}<p class="u-muted">{% translate "No sevas booked for today." %}</p>{% endif %}
+        {% if reserved %}<p class="u-mt"><a class="chip chip--warn" href="{% turl 'tenant:bookings' %}?status=RESERVED">{% blocktranslate count n=reserved %}{{ n }} reserved, not paid{% plural %}{{ n }} reserved, not paid{% endblocktranslate %}</a></p>{% endif %}</div></section>{% endif %}
+    {% if donations_today is not None %}<section class="panel kpi"><small>{% translate "Donations today" %}</small><b>{{ donations_today.total|default:0|inr }}</b><span>{% blocktranslate count n=donations_today.n %}{{ n }} donation{% plural %}{{ n }} donations{% endblocktranslate %}</span>{% if "donation.record" in caps %}<p class="u-mt"><a class="btn btn--sm btn--primary" href="{% turl 'tenant:counter' %}?donation=1">{% translate "Record a donation" %}</a></p>{% endif %}</section>{% endif %}
+    {% if festivals %}<section class="panel"><div class="panel__head"><h2>{% translate "Coming up" %}</h2>{% if "calendar.manage" in caps %}<a class="btn btn--sm" href="{% turl 'tenant:calendar' %}">{% translate "Calendar" %}</a>{% endif %}</div>
+      <div class="panel__body"><ul class="list-plain">{% for f in festivals %}<li><span>{{ f.festival_name }}</span><span class="u-muted">{{ f.date|date:"D j M" }}</span></li>{% endfor %}</ul></div></section>{% endif %}
+  </div>
+  {% endif %}
 
   <section class="panel overview-hero">
     <div class="overview-hero__img">{% if cover %}{% image cover fill-440x340-c60 alt="" %}{% endif %}</div>

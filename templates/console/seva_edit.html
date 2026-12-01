@@ -1,0 +1,17 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n %}
+{% block title %}{% if seva %}{{ seva.name }}{% else %}{% translate "New seva" %}{% endif %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><div class="crumbs"><a href="../">{% translate "Sevas" %}</a></div><h1>{% if seva %}{{ seva.name }}{% else %}{% translate "New seva" %}{% endif %}</h1></div></div>
+<form method="post" class="panel"><div class="panel__body form form--2">{% csrf_token %}
+  {% include "console/_form.html" %}
+</div>
+{% if languages %}<div class="panel__body form u-border-top"><h2>{% translate "Name in other languages (optional)" %}</h2>
+  <p class="u-muted">{% translate "Written by the mutt – no machine translation." %}</p>
+  <div class="form form--2">{% for l in languages %}
+    <div class="field"><label for="tr_name_{{ l.code }}">{{ l.name }}</label><input id="tr_name_{{ l.code }}" name="tr_name_{{ l.code }}" value="{{ l.t.name|default:'' }}" maxlength="120" lang="{{ l.code }}"></div>
+    <div class="field"><label for="tr_desc_{{ l.code }}">{{ l.name }} – {% translate "description" %}</label><input id="tr_desc_{{ l.code }}" name="tr_desc_{{ l.code }}" value="{{ l.t.description|default:'' }}" lang="{{ l.code }}"></div>
+  {% endfor %}</div></div>{% endif %}
+<div class="panel__body"><button class="btn btn--primary" type="submit">{% translate "Save seva" %}</button> <a class="btn btn--ghost" href="../">{% translate "Back" %}</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block subhead %}<p class="s-lead s-lead--center">{% translate "Every offering supports the mutt's seva to devotees." %}</p>{% endblock %}
+{% block page_content %}
+  {% if campaigns %}<div class="s-campaigns">{% for c in campaigns %}
+    <a class="s-campaign" href="../campaigns/{{ c.c.slug }}/"><h3>{{ c.c.title }}</h3>{% if c.c.summary %}<p>{{ c.c.summary }}</p>{% endif %}
+      {% include "sites/partials/progress.html" with raised=c.raised target=c.target percent=c.percent %}</a>
+  {% endfor %}</div>{% endif %}
+  <div class="s-notice">
+    <h2>{% translate "How to give" %}</h2>
+    <p>{% translate "Online giving is not available yet. Please give at the mutt counter; you will get a receipt straight away." %}</p>
+    {% if funds %}<p>{% translate "You can choose where your offering goes:" %}</p>
+      <ul class="s-daylist">{% for f in funds %}<li><b>{{ f.name }}</b>{% if f.purpose %} – {{ f.purpose }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+    {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}
+  </div>
+{% endblock %}
