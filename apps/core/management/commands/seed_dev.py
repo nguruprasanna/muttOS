@@ -111,6 +111,7 @@ class Command(BaseCommand):
                         _showcase(existing, layout="FESTIVAL", theme="SAFFRON")
                         _temple_sample(existing)
                         _payments_sample(existing)
+                        _halls_sample(existing)
                     self.stdout.write(f"  exists: {spec['slug']}")
                     continue
                 owner = _user(f"owner@{spec['slug']}.{DOMAIN}", f"Owner – {spec['slug']}")
@@ -148,6 +149,7 @@ class Command(BaseCommand):
                     _showcase(tenant, layout="FESTIVAL", theme="SAFFRON")
                     _temple_sample(tenant)
                     _payments_sample(tenant)
+                    _halls_sample(tenant)
                 self.stdout.write(
                     self.style.SUCCESS(f"  created: {spec['slug']} ({spec['target']})")
                 )
@@ -549,6 +551,110 @@ def _payments_sample(tenant: Tenant) -> None:
         payments.save_gateway(
             actor=owner, tenant=tenant, provider=Provider.MOCK, enabled=True, mode="TEST", key_id=""
         )
+
+
+def _halls_sample(tenant: Tenant) -> None:
+    """Phase F: a fictional hall with sessions and a guest room, with SAMPLE rents,
+    deposit and cancellation policy (each mutt sets its own), plus a few bookings."""
+    from apps.devotees.services import find_or_create
+    from apps.identity.models import TenantMembership
+    from apps.reservations import services as halls
+    from apps.reservations.models import (
+        BookingUnit,
+        CancellationRule,
+        ReservationChannel,
+        Resource,
+        ResourceKind,
+        ResourceSlot,
+    )
+    from apps.tenants.context import tenant_context
+
+    with tenant_context(tenant):
+        if Resource.objects.exists():
+            return
+        owner = TenantMembership.objects.get(role=Role.TENANT_OWNER).user
+        hall = Resource.objects.create(
+            name="Kalyana Mantapa (sample)",
+            kind=ResourceKind.HALL,
+            description="Hall for upanayana, weddings and family functions. Sample data.",
+            facilities="Dining hall for 150\nKitchen with gas\nStage\nGenerator back-up",
+            capacity=300,
+            deposit_paise=5_000_00,
+            advance_days=120,
+            notice_hours=48,
+            terms="SAMPLE RULES: vegetarian food only; no alcohol or smoking; vacate by the "
+            "end of the session. Each mutt writes its own rules.",
+        )
+        for position, (name, start, end, rent) in enumerate(
+            [
+                ("Morning", time(6), time(14), 8_000_00),
+                ("Evening", time(16), time(22, 30), 8_000_00),
+                ("Full day", time(6), time(22, 30), 15_000_00),
+            ]
+        ):
+            ResourceSlot.objects.create(
+                resource=hall,
+                name=name,
+                start_time=start,
+                end_time=end,
+                rent_paise=rent,
+                position=position,
+            )
+        for days, percent in ((30, 90), (7, 50)):  # SAMPLE policy
+            CancellationRule.objects.create(resource=hall, days_before=days, refund_percent=percent)
+        room = Resource.objects.create(
+            name="Guest room (sample)",
+            kind=ResourceKind.ROOM,
+            unit=BookingUnit.NIGHT,
+            description="Simple room for visiting devotees. Sample data.",
+            facilities="2 cots\nAttached bathroom\nHot water",
+            capacity=4,
+            nightly_rate_paise=800_00,
+            deposit_paise=500_00,
+            check_in_time=time(12),
+            check_out_time=time(11),
+            max_nights=3,
+            notice_hours=4,
+            active=False,  # the free plan offers one; switch on with a bigger plan
+        )
+        CancellationRule.objects.create(resource=room, days_before=2, refund_percent=100)
+        slots = {s.name: s for s in hall.slots.all()}
+        family = find_or_create(tenant=tenant, name="Kulkarni family (sample)", phone="9800000201")
+    today = timezone.localdate()
+    halls.reserve(
+        tenant=tenant,
+        resource=hall,
+        day=today + timedelta(days=4),
+        slot=slots["Full day"],
+        channel=ReservationChannel.OFFICE,
+        actor=owner,
+        devotee=family,
+        contact_name=family.name,
+        occasion="Upanayana (sample)",
+        guests=180,
+        payment=halls.Payment("UPI", "SAMPLE-UTR"),
+    )
+    halls.reserve(
+        tenant=tenant,
+        resource=hall,
+        day=today + timedelta(days=9),
+        slot=slots["Evening"],
+        channel=ReservationChannel.PHONE,
+        actor=owner,
+        contact_name="Hegde family (sample)",
+        occasion="Seemantha (sample)",
+        hold_until=timezone.now() + timedelta(days=3),
+    )
+    halls.reserve(
+        tenant=tenant,
+        resource=hall,
+        day=today + timedelta(days=12),
+        slot=slots["Morning"],
+        channel=ReservationChannel.MUTT_USE,
+        actor=owner,
+        contact_name="Mutt's own use",
+        occasion="Aradhana prasada (sample)",
+    )
 
 
 def _temple_sample(tenant: Tenant) -> None:

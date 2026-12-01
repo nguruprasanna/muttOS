@@ -16,6 +16,7 @@ from apps.tenants.models import TenantOwnedModel
 class ReceiptKind(models.TextChoices):
     SEVA = "SEVA", _("Seva")
     DONATION = "DONATION", _("Donation")
+    RESOURCE = "RESOURCE", _("Hall / room booking")
 
 
 class ReceiptSequence(TenantOwnedModel):
@@ -39,6 +40,13 @@ class Receipt(TenantOwnedModel):
     )
     donation = models.OneToOneField(
         "donations.Donation",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="receipt",
+    )
+    reservation = models.OneToOneField(
+        "reservations.Reservation",
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -69,8 +77,21 @@ class Receipt(TenantOwnedModel):
                 fields=["tenant", "financial_year", "sequence"], name="unique_receipt_sequence"
             ),
             models.CheckConstraint(
-                condition=(Q(booking__isnull=False) & Q(donation__isnull=True))
-                | (Q(booking__isnull=True) & Q(donation__isnull=False)),
+                condition=(
+                    Q(booking__isnull=False)
+                    & Q(donation__isnull=True)
+                    & Q(reservation__isnull=True)
+                )
+                | (
+                    Q(booking__isnull=True)
+                    & Q(donation__isnull=False)
+                    & Q(reservation__isnull=True)
+                )
+                | (
+                    Q(booking__isnull=True)
+                    & Q(donation__isnull=True)
+                    & Q(reservation__isnull=False)
+                ),
                 name="receipt_for_exactly_one_thing",
             ),
         ]

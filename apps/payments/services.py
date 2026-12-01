@@ -39,6 +39,7 @@ from apps.tenants.models import Tenant
 
 from .models import (
     GATEWAYS,
+    HOLDING_PURPOSES,
     STATUS_RANK,
     AttemptStatus,
     ExceptionKind,
@@ -71,6 +72,28 @@ METHOD_TO_MODE = {"upi": "UPI", "card": "CARD", "netbanking": "BANK_TRANSFER"}
 class RetryLater(Exception):
     """The event cannot be applied yet (e.g. a refund before its payment); the stored
     webhook is processed again later."""
+
+
+def held(order: PaymentOrder) -> Any:
+    """The seva booking or hall / room booking this order holds while it is paid for
+    (None for donations). Both are 'RESERVED' while waiting for payment."""
+    if order.booking_id:
+        return order.booking
+    if order.reservation_id:
+        return order.reservation
+    return None
+
+
+def _held_model(order: PaymentOrder) -> Any:
+    if order.booking_id:
+        from apps.sevas.models import SevaBooking
+
+        return SevaBooking.objects.filter(pk=order.booking_id)
+    if order.reservation_id:
+        from apps.reservations.models import Reservation
+
+        return Reservation.objects.filter(pk=order.reservation_id)
+    return None
 
 
 # --- Payment methods --------------------------------------------------------------------------
@@ -429,7 +452,7 @@ def open_donation_order(
 def order_by_token(tenant: Tenant, token: Any) -> PaymentOrder | None:
     with tenant_context(tenant):
         return (
-            PaymentOrder.objects.select_related("booking", "donation")
+            PaymentOrder.objects.select_related("booking", "reservation", "donation")
             .filter(public_token=as_uuid(token))
             .first()
         )
@@ -441,9 +464,10 @@ def payable(order: PaymentOrder) -> str:
         return _("This has already been paid.")
     if order.status in (OrderStatus.EXPIRED, OrderStatus.CANCELLED):
         return _("The time to pay for this has passed. Please book again.")
-    if order.booking is not None and order.booking.status != "RESERVED":
+    item = held(order)
+    if item is not None and item.status != "RESERVED":
         return _("This booking is no longer waiting for payment.")
-    if order.expires_at < timezone.now() and order.purpose == Purpose.SEVA:
+    if order.expires_at < timezone.now() and order.purpose in HOLDING_PURPOSES:
         return _("The time to pay for this has passed. Please book again.")
     return ""
 
@@ -486,13 +510,14 @@ def claim_upi(*, tenant: Tenant, order_id: Any, utr: str, payer_vpa: str = "") -
     with tenant_context(tenant):
         order = (
             PaymentOrder.objects.select_for_update(of=("self",))
-            .select_related("booking")
+            .select_related("booking", "reservation")
             .get(pk=as_uuid(order_id))
         )
+        item = held(order)
         if order.status == OrderStatus.PAID:
             raise ValidationError(_("This has already been paid."))
         if order.status in (OrderStatus.EXPIRED, OrderStatus.CANCELLED) or (
-            order.booking is not None and order.booking.status != "RESERVED"
+            item is not None and item.status != "RESERVED"
         ):
             raise ValidationError(_("The time to pay for this has passed. Please book again."))
         if Payment.objects.filter(
@@ -521,10 +546,9 @@ def claim_upi(*, tenant: Tenant, order_id: Any, utr: str, payer_vpa: str = "") -
             )
         order.status = OrderStatus.PENDING
         order.save(update_fields=["status"])
-        if order.booking_id:  # keep the place while the accounts team checks
-            from apps.sevas.models import SevaBooking
-
-            SevaBooking.objects.filter(pk=order.booking_id).update(hold_expires_at=None)
+        rows = _held_model(order)
+        if rows is not None:  # keep the place / time while the accounts team checks
+            rows.update(hold_expires_at=None)
     audit.record(
         "payment.upi_claimed",
         tenant=tenant,
@@ -606,12 +630,9 @@ def reject_claim(*, actor: Any, tenant: Tenant, attempt_id: Any, note: str) -> P
                 order.expires_at, timezone.now() + timedelta(minutes=settings.PAYMENT_HOLD_MINUTES)
             )
             order.save(update_fields=["status", "expires_at"])
-            if order.booking_id:  # the devotee gets the usual time to pay again
-                from apps.sevas.models import SevaBooking
-
-                SevaBooking.objects.filter(pk=order.booking_id, status="RESERVED").update(
-                    hold_expires_at=order.expires_at
-                )
+            rows = _held_model(order)
+            if rows is not None:  # the devotee gets the usual time to pay again
+                rows.filter(status="RESERVED").update(hold_expires_at=order.expires_at)
     audit.record("payment.upi_rejected", tenant=tenant, actor=actor, obj=attempt, metadata={})
     return attempt
 
@@ -656,7 +677,9 @@ def start_checkout(
 ) -> str:
     """Create the gateway's hosted payment page for this order; returns its URL."""
     with tenant_context(tenant):
-        order = PaymentOrder.objects.select_related("booking").get(pk=as_uuid(order_id))
+        order = PaymentOrder.objects.select_related("booking", "reservation").get(
+            pk=as_uuid(order_id)
+        )
         account = PaymentAccount.objects.filter(provider=provider).first()
     if (
         account is None
@@ -1006,16 +1029,21 @@ def _handle_captured(order: PaymentOrder, payment: Payment) -> None:
             % {"ref": order.reference, "amt": format_inr(payment.amount_paise)},
         )
         return
-    if order.purpose == Purpose.SEVA:
-        from apps.sevas.services import confirm_paid
+    if order.purpose in HOLDING_PURPOSES:
+        paid: dict[str, Any] = {
+            "tenant": tenant,
+            "mode": _mode(payment),
+            "reference": _receipt_reference(payment),
+            "paid_at": payment.captured_at or timezone.now(),
+        }
+        if order.purpose == Purpose.SEVA:
+            from apps.sevas.services import confirm_paid
 
-        ok = confirm_paid(
-            tenant=tenant,
-            booking_id=order.booking_id,
-            mode=_mode(payment),
-            reference=_receipt_reference(payment),
-            paid_at=payment.captured_at or timezone.now(),
-        )
+            ok = confirm_paid(booking_id=order.booking_id, **paid)
+        else:
+            from apps.reservations import services as reservations
+
+            ok = reservations.confirm_paid(reservation_id=order.reservation_id, **paid)
         if not ok:
             _exception(
                 ExceptionKind.PAID_AFTER_EXPIRY,
@@ -1126,16 +1154,21 @@ def resolve_exception(
             if payment.order is None:
                 raise ValidationError(_("This payment is not linked to a booking."))
             order = PaymentOrder.objects.select_for_update().get(pk=payment.order.pk)
-            from apps.sevas.services import reinstate_paid
+            paid: dict[str, Any] = {
+                "actor": actor,
+                "tenant": tenant,
+                "mode": _mode(payment),
+                "reference": _receipt_reference(payment),
+                "paid_at": payment.captured_at or timezone.now(),
+            }
+            if order.reservation_id:
+                from apps.reservations import services as reservations
 
-            reinstate_paid(
-                actor=actor,
-                tenant=tenant,
-                booking_id=order.booking_id,
-                mode=_mode(payment),
-                reference=_receipt_reference(payment),
-                paid_at=payment.captured_at or timezone.now(),
-            )
+                reservations.reinstate_paid(reservation_id=order.reservation_id, **paid)
+            else:
+                from apps.sevas.services import reinstate_paid
+
+                reinstate_paid(booking_id=order.booking_id, **paid)
             payment.fulfilled = True
             payment.save(update_fields=["fulfilled", "updated_at"])
             order.status, order.paid_at = OrderStatus.PAID, payment.captured_at
@@ -1165,6 +1198,7 @@ def refund(
     reason: str,
     idempotency_key: str,
     reference: str = "",
+    deposit_return: bool = False,
 ) -> Refund:
     """Partial or full refund. The same ``idempotency_key`` always means the same
     refund (a double click or a retry never refunds twice).
@@ -1184,7 +1218,7 @@ def refund(
             return existing
         payment = (
             Payment.objects.select_for_update(of=("self",))
-            .select_related("order", "order__booking", "order__donation")
+            .select_related("order", "order__booking", "order__reservation", "order__donation")
             .filter(pk=as_uuid(payment_id))
             .first()
         )
@@ -1200,6 +1234,14 @@ def refund(
         if payment.fulfilled and order is not None:
             if order.booking is not None and order.booking.status in ("CONFIRMED", "COMPLETED"):
                 raise ValidationError(_("Cancel the booking first; then refund it."))
+            reservation = order.reservation
+            if reservation is not None:
+                if reservation.status == "CONFIRMED":
+                    raise ValidationError(_("Cancel the booking first; then refund it."))
+                if reservation.status == "COMPLETED" and not deposit_return:
+                    raise ValidationError(
+                        _("After the booking, return the deposit from the booking's page.")
+                    )
             if order.donation_id and amount_paise != payment.refundable_paise:
                 raise ValidationError(_("A donation can only be refunded in full."))
         direct = payment.provider == Provider.UPI_DIRECT
@@ -1219,7 +1261,7 @@ def refund(
         )
         payment.refunded_paise += amount_paise  # reserved now; released if it fails
         payment.save(update_fields=["refunded_paise", "updated_at"])
-        _after_refund_requested(payment, actor)
+        _after_refund_requested(payment, actor, amount_paise)
     audit.record(
         "payment.refund_requested",
         tenant=tenant,
@@ -1234,7 +1276,7 @@ def refund(
     return row
 
 
-def _after_refund_requested(payment: Payment, actor: Any) -> None:
+def _after_refund_requested(payment: Payment, actor: Any, amount_paise: int = 0) -> None:
     order = payment.order
     if order is None:
         return
@@ -1242,6 +1284,10 @@ def _after_refund_requested(payment: Payment, actor: Any) -> None:
         from apps.sevas.services import clear_refund_due
 
         clear_refund_due(order.tenant, order.booking_id)
+    if order.reservation_id and amount_paise:
+        from apps.reservations.services import refund_requested
+
+        refund_requested(order.tenant, order.reservation_id, amount_paise)
     if order.donation_id and payment.fulfilled and payment.refunded_paise >= payment.amount_paise:
         from apps.donations.models import DonationStatus
         from apps.donations.services import void
@@ -1438,6 +1484,11 @@ def expire_holds(tenant: Tenant) -> int:
             purpose=Purpose.SEVA,
             status__in=[OrderStatus.CREATED, OrderStatus.PENDING],
             booking__status__in=["EXPIRED", "CANCELLED"],
+        ).update(status=OrderStatus.EXPIRED)
+        PaymentOrder.objects.filter(
+            purpose=Purpose.RESOURCE,
+            status__in=[OrderStatus.CREATED, OrderStatus.PENDING],
+            reservation__status__in=["EXPIRED", "CANCELLED"],
         ).update(status=OrderStatus.EXPIRED)
     with transaction.atomic(), tenant_context(tenant):  # donation orders nobody paid
         PaymentOrder.objects.filter(

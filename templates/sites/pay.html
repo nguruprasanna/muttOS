@@ -11,7 +11,7 @@
   {% if order.status == "PAID" %}
     <div class="s-notice s-notice--ok">
       <h2>{% translate "Received with thanks 🙏" %}</h2>
-      <p>{% if order.purpose == "SEVA" %}{% translate "Your seva is confirmed." %}{% else %}{% translate "Your offering has been received." %}{% endif %}</p>
+      <p>{% if order.purpose == "SEVA" %}{% translate "Your seva is confirmed." %}{% elif order.purpose == "RESOURCE" %}{% translate "Your booking is confirmed." %}{% else %}{% translate "Your offering has been received." %}{% endif %}</p>
       {% if receipt %}<p><a class="s-btn s-btn--primary" href="/r/{{ receipt.public_token }}/">{% translate "View your receipt" %}</a></p>{% endif %}
     </div>
   {% elif pending_claim %}
@@ -23,7 +23,7 @@
   {% elif reason %}
     <div class="s-notice"><h2>{% translate "This cannot be paid now" %}</h2><p>{{ reason }}</p></div>
   {% else %}
-    {% if order.purpose == "SEVA" %}<p class="s-fine s-pay__hold">{% blocktranslate with t=order.expires_at|time:"g:i A" %}Your place is held until {{ t }}. Please pay before then.{% endblocktranslate %}</p>{% endif %}
+    {% if order.purpose == "SEVA" or order.purpose == "RESOURCE" %}<p class="s-fine s-pay__hold">{% blocktranslate with t=order.expires_at|date:"j M, g:i A" %}Your place is held until {{ t }}. Please pay before then.{% endblocktranslate %}</p>{% endif %}
     {% if rejected %}<p class="s-message s-message--error" role="alert">{% blocktranslate with utr=rejected.claimed_utr %}The mutt could not find UPI transaction {{ utr }} in its account. Please check the number, or pay again.{% endblocktranslate %}</p>{% endif %}
 
     {% if upi %}

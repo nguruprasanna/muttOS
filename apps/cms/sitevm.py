@@ -197,8 +197,11 @@ def _temple_services(
     tenant = home.tenant
     base = (home.get_url(request) or "/").rstrip("/") + "/"
     lang = home.locale.language_code
+    from apps.reservations.models import Resource
+
     with tenant_context(tenant):
         sevas = list(Seva.objects.filter(active=True).order_by("position", "name")[:6])
+        has_halls = Resource.objects.filter(active=True).exists()
     seva_cards = []
     for seva in sevas:
         name, description = translated(seva, lang)
@@ -218,6 +221,7 @@ def _temple_services(
     path = getattr(request, "path", "")
     extra = [
         (bool(sevas), _("Sevas"), f"{base}sevas/"),
+        (has_halls, _("Halls & rooms"), f"{base}halls/"),
         (bool(festivals), _("Calendar"), f"{base}calendar/"),
         (bool(campaigns), _("Donate"), f"{base}donate/"),
     ]

@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.donations",
     "apps.receipts",
     "apps.payments",
+    "apps.reservations",
 ]
 
 MIDDLEWARE = [
@@ -140,6 +141,7 @@ CELERY_BEAT_SCHEDULE = {
     "drive-health": {"task": "integrations.check_all_drive_connections", "schedule": 6 * 3600.0},
     "seva-expire-unpaid": {"task": "sevas.expire_unpaid", "schedule": 3600.0},
     "payments-expire-holds": {"task": "payments.expire_holds", "schedule": 300.0},
+    "reservations-expire-holds": {"task": "reservations.expire_holds", "schedule": 300.0},
     "payments-reconcile": {
         "task": "payments.reconcile_all",
         "schedule": crontab(hour=2, minute=30),  # nightly, after gateway payout reports

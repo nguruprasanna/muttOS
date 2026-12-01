@@ -1,0 +1,35 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% if resource %}{{ resource.name }}{% else %}{% translate "New hall or room" %}{% endif %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><div class="crumbs"><a href="{% if resource %}../{% else %}../{% endif %}">{% translate "Halls & rooms" %}</a></div><h1>{% if resource %}{{ resource.name }}{% else %}{% translate "New hall or room" %}{% endif %}</h1></div></div>
+<form method="post" class="panel"><div class="panel__body form form--2">{% csrf_token %}<input type="hidden" name="action" value="save">
+  {% include "console/_form.html" %}
+</div><div class="panel__body"><button class="btn btn--primary" type="submit">{% translate "Save" %}</button> <a class="btn btn--ghost" href="../">{% translate "Back" %}</a></div></form>
+{% if resource %}
+<div class="media-layout media-layout--wide u-mt">
+  {% if not resource.by_night %}<section class="panel"><div class="panel__head"><h2>{% translate "Sessions and rent" %}</h2></div><div class="panel__body form">
+    <ul class="list-plain">{% for s in slots %}<li><span><b>{{ s.name }}</b> {{ s.start_time|time:"g:i A" }}–{{ s.end_time|time:"g:i A" }} · {{ s.rent_paise|inr }}{% if s.weekdays %} <small class="u-muted">{% for v, l in weekdays %}{% if v in s.weekdays %}{{ l }} {% endif %}{% endfor %}</small>{% endif %}</span>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_slot"><input type="hidden" name="slot" value="{{ s.pk }}"><button class="btn btn--sm btn--ghost" type="submit" title="{% translate 'Remove' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg><span class="visually-hidden">{% translate "Remove" %} {{ s.name }}</span></button></form></li>{% empty %}<li class="u-muted">{% translate "No sessions yet – add Morning, Evening, Full day…" %}</li>{% endfor %}</ul>
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="add_slot">
+      <div class="field"><label for="s-name">{% translate "Session name" %}</label><input id="s-name" name="name" maxlength="60" placeholder="{% translate 'Morning' %}" required></div>
+      <div class="form form--2"><div class="field"><label for="s-start">{% translate "From" %}</label><input id="s-start" type="time" name="start_time" required></div>
+        <div class="field"><label for="s-end">{% translate "To" %}</label><input id="s-end" type="time" name="end_time" required></div>
+        <div class="field"><label for="s-rent">{% translate "Rent (₹)" %}</label><input id="s-rent" name="rent" inputmode="decimal" required></div>
+        <div class="field"><label for="s-pos">{% translate "Order" %}</label><input id="s-pos" type="number" name="position" min="0" value="{{ slots|length }}"></div></div>
+      <fieldset class="field field--multi"><legend>{% translate "Days (none ticked = every day)" %}</legend><div class="checks">{% for v, l in weekdays %}<label><input type="checkbox" name="weekdays" value="{{ v }}"> {{ l }}</label>{% endfor %}</div></fieldset>
+      <button class="btn" type="submit">{% translate "Add session" %}</button></form>
+    <p class="u-hint">{% translate "Sessions may overlap (Morning, Evening, Full day): a booking of one blocks the others it overlaps." %}</p>
+  </div></section>{% endif %}
+  <section class="panel"><div class="panel__head"><h2>{% translate "Cancellation policy" %}</h2></div><div class="panel__body form">
+    <ul>{% for line in policy %}<li>{{ line }}</li>{% endfor %}</ul>
+    <ul class="list-plain">{% for rule in rules %}<li><span>{% blocktranslate with d=rule.days_before p=rule.refund_percent %}{{ d }}+ days before → {{ p }}% of the rent{% endblocktranslate %}</span>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_rule"><input type="hidden" name="rule" value="{{ rule.pk }}"><button class="btn btn--sm btn--ghost" type="submit" title="{% translate 'Remove' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg><span class="visually-hidden">{% translate "Remove" %}</span></button></form></li>{% endfor %}</ul>
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="add_rule">
+      <div class="form form--2"><div class="field"><label for="r-days">{% translate "Cancelled at least (days before)" %}</label><input id="r-days" type="number" name="days_before" min="0" max="365" required></div>
+        <div class="field"><label for="r-pct">{% translate "Rent refunded (%)" %}</label><input id="r-pct" type="number" name="refund_percent" min="0" max="100" required></div></div>
+      <button class="btn" type="submit">{% translate "Add / change rule" %}</button></form>
+    <p class="u-hint">{% translate "The mutt decides its own policy. The deposit is always returned on cancellation." %}</p>
+  </div></section>
+</div>{% endif %}
+{% endblock %}

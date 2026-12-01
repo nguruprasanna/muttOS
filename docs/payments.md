@@ -56,6 +56,8 @@ silently redirect devotees' money.
 - `PaymentAccount`: one per mutt per provider. Secrets are Fernet-encrypted and bound
   to `tenant:<id>:payment:<account>:<field>`.
 - `PaymentOrder`: `ORDER_CREATED → PAYMENT_PENDING → PAID`, or `EXPIRED`.
+  Purpose `SEVA`, `DONATION` or `RESOURCE` (a hall / room booking, Phase F: see
+  [reservations.md](reservations.md)).
   `amount_paise > 0`, `currency = 'INR'` (CHECK). Unique reference and idempotency
   key per mutt.
 - `PaymentAttempt`: a gateway checkout or a UPI claim (`STARTED`, `CLAIMED`,

@@ -35,6 +35,7 @@ rest.
 | `apps.donations` | `Donation`, `TaxProfile` (80G/FCRA as recorded by the accountant), voids |
 | `apps.receipts` | gapless receipt numbers, PDF, public token link, archive to storage, email, reports. See [temple-services.md](temple-services.md) |
 | `apps.payments` | the mutt's payment methods (direct UPI, Razorpay, Cashfree, test gateway), orders, attempts, payments, immutable webhooks, refunds, settlements, bank credits, reconciliation exceptions. See [payments.md](payments.md) |
+| `apps.reservations` | halls, rooms and other resources: sessions/nights, rents, deposit, cancellation rules, closed dates, `Reservation` state machine with a PostgreSQL exclusion constraint against overlap. See [reservations.md](reservations.md) |
 | `apps.onboarding` | self registration, field-volunteer onboarding (`FieldAssignment`), private `TenantProfile` and `VerificationDocument` (RLS + private storage), platform verification queue, owner handover |
 
 Later phases add apps with the same layout: `models.py`, a `services.py` that holds the

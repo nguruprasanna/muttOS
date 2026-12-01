@@ -1,0 +1,37 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% translate "Hall bookings" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><h1>{% translate "Hall bookings" %}</h1><p>{% translate "Halls and rooms: who has booked what, and what is still free." %}</p></div>
+  <div class="row">{% if can_manage %}<a class="btn" href="../halls/">{% translate "Set up halls & rooms" %}</a>{% endif %}{% if can_book and has_resources %}<a class="btn btn--primary" href="new/"><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "New booking" %}</a>{% endif %}</div>
+</div>
+{% if not has_resources %}<section class="panel"><div class="panel__body"><p class="empty">{% translate "No halls or rooms yet." %}{% if can_manage %} <a href="../halls/new/">{% translate "Add the first one" %}</a>.{% endif %}</p></div></section>{% else %}
+{% if held or refunds or deposits %}<div class="grid grid--kpi">
+  {% if held %}<a class="panel kpi" href="?status=RESERVED"><small>{% translate "On hold" %}</small><b>{{ held }}</b><span>{% translate "waiting for payment" %}</span></a>{% endif %}
+  {% if refunds %}<a class="panel kpi" href="?status=CANCELLED"><small>{% translate "Cancelled" %}</small><b>{{ refunds }}</b><span>{% translate "with a refund due" %}</span></a>{% endif %}
+  {% if deposits %}<a class="panel kpi" href="?status=COMPLETED"><small>{% translate "Completed" %}</small><b>{{ deposits }}</b><span>{% translate "deposit to return" %}</span></a>{% endif %}
+</div>{% endif %}
+<section class="panel">
+  <div class="panel__head"><h2>{% blocktranslate with a=start|date:"j M" b=dates|last|date:"j M Y" %}Week of {{ a }} – {{ b }}{% endblocktranslate %}</h2>
+    <div class="row"><a class="btn btn--sm" href="?start={{ prev|date:'Y-m-d' }}" aria-label="{% translate 'Previous week' %}">‹</a>
+      <form method="get" class="row"><input type="date" name="start" value="{{ start|date:'Y-m-d' }}" aria-label="{% translate 'Week starting' %}"><button class="btn btn--sm" type="submit">{% translate "Go" %}</button></form>
+      <a class="btn btn--sm" href="?start={{ next|date:'Y-m-d' }}" aria-label="{% translate 'Next week' %}">›</a></div></div>
+  <div class="panel__body table-wrap"><table class="table board">
+    <thead><tr><th scope="col">{% translate "Hall / room" %}</th>{% for d in dates %}<th scope="col">{{ d|date:"D" }}<br><small>{{ d|date:"j M" }}</small></th>{% endfor %}</tr></thead>
+    <tbody>{% for row in board %}<tr><th scope="row">{{ row.resource.name }}<br><small class="u-muted">{{ row.label }}</small></th>
+      {% for c in row.cells %}<td class="board__cell{% if c.r %} is-{{ c.r.status|lower }}{% elif c.closed %} is-closed{% endif %}">{% if c.r %}<a href="{{ c.r.pk }}/">{% if c.r.channel == "MUTT_USE" %}{% translate "Mutt" %}{% else %}{{ c.r.contact_name|truncatechars:14 }}{% endif %}</a><small>{{ c.r.get_status_display }}</small>{% elif c.closed %}<small>{% translate "not let" %}</small>{% elif can_book %}<a class="board__free" href="new/?resource={{ row.resource.pk }}&amp;day={{ c.day|date:'Y-m-d' }}{% if c.slot %}&amp;slot={{ c.slot.pk }}{% endif %}">{% translate "Free" %}</a>{% else %}<small>{% translate "Free" %}</small>{% endif %}</td>{% endfor %}</tr>
+    {% empty %}<tr><td colspan="8" class="empty">{% translate "Add sessions to your halls to see them here." %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="panel u-mt">
+  <div class="panel__head"><h2>{% if status %}{% for v, l in statuses %}{% if v == status %}{{ l }}{% endif %}{% endfor %}{% else %}{% translate "Coming up" %}{% endif %} <span class="chip">{{ rows|length }}</span></h2>
+    <div class="chips">{% for value, label in statuses %}<a class="chip{% if status == value %} chip--ok{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}{% if status %}<a class="chip" href="?">{% translate "Coming up" %}</a>{% endif %}</div></div>
+  <div class="panel__body">{% if rows %}<ul class="posts">{% for r in rows %}
+    <li class="post"><div class="post__body"><b>{{ r.resource_name }} – {% if r.channel == "MUTT_USE" %}{% translate "Mutt's own use" %}{% else %}{{ r.contact_name }}{% endif %}</b>
+      <small>{{ r.when }}{% if r.occasion %} · {{ r.occasion }}{% endif %}{% if r.guests %} · {% blocktranslate count n=r.guests %}{{ n }} guest{% plural %}{{ n }} guests{% endblocktranslate %}{% endif %}</small>
+      <span>{% include "console/_reservation_status.html" %}{% if r.amount_paise %} <span class="chip">{{ r.amount_paise|inr }}</span>{% endif %}{% if r.status == "RESERVED" and r.hold_expires_at %} <small class="u-muted">{% blocktranslate with t=r.hold_expires_at|date:"j M, g:i A" %}held until {{ t }}{% endblocktranslate %}</small>{% endif %}</span></div>
+      <div class="post__actions"><a class="btn btn--sm" href="{{ r.pk }}/">{% translate "Open" %}</a></div></li>
+  {% endfor %}</ul>{% else %}<p class="empty">{% translate "Nothing here." %}</p>{% endif %}</div>
+</section>{% endif %}
+{% endblock %}

@@ -24,7 +24,7 @@ role (for example, that the audit trigger stops even the owner).
 | `tests/isolation` | tenant isolation with raw SQL (RLS), over HTTP in path and host modes, and across the Wagtail admin (every reachable surface crawled for another tenant's titles, drafts, images and documents) |
 | `tests/e2e` | Playwright/Chromium: register → verify → publish → visit; publisher creates news in Wagtail (asserts **no CSP violations**); axe-core accessibility scan of public and staff pages (no serious/critical issues) |
 | `tests/contract` | one storage contract run against Local, S3 (moto) and Google Drive (fake Google transport) |
-| `tests/concurrency` | added with reservations (Phase F) |
+| `tests/concurrency` | real parallel database connections (one thread each, as the restricted app role): 24 simultaneous bookings of one hall session → exactly one booking and one receipt; overlapping sessions (Morning vs Full day) racing; simultaneous phone holds; the exclusion constraint refusing an overlap written directly. Run alone with `make test-concurrency` (part of `make test`) |
 
 E2E tests run with `make test-e2e` (excluded from `make test` by the `e2e` marker). The
 live server thread connects as the restricted app role, so RLS applies to every

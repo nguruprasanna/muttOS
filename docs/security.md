@@ -177,3 +177,20 @@
   content validation.
 - Platform-level audit events (`tenant_id IS NULL`, e.g. logins) are unreadable by the
   runtime role. A platform audit viewer needs the platform DB role (decision T1).
+
+## Added in Phase F (halls and rooms)
+
+- **Double booking is refused by the database**, not only by application code. An
+  exclusion constraint applies to every occupying reservation. It is tested with 24
+  parallel connections as the restricted runtime role, and with a raw insert that
+  bypasses the service.
+- **Privacy on the public calendar:** free and booked times are shown, never who
+  booked or why.
+- **Money out needs accounts approval** (`finance.approve`): cancellation refunds,
+  deposit returns and confirming a late payment. Counter staff can book and take
+  money but cannot cancel or refund. Each refund uses a fixed idempotency key per
+  booking, so a double click cannot pay twice.
+- **RLS** covers the five new tables (`reservations_*`). Another mutt's resource
+  cannot be booked: the service refuses it, and RLS hides the rows.
+- **Public booking** is rate-limited per IP (10 an hour), like seva booking.
+

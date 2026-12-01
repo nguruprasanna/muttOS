@@ -108,7 +108,7 @@ def verify_page(request: HttpRequest) -> HttpResponse:
             PaymentAttempt.objects.filter(
                 provider=Provider.UPI_DIRECT, status=AttemptStatus.CLAIMED
             )
-            .select_related("order", "order__booking")
+            .select_related("order", "order__booking", "order__reservation")
             .order_by("claimed_at")
         )
         recent = list(
@@ -192,6 +192,7 @@ def bank_page(request: HttpRequest) -> HttpResponse:
                     credit_id=request.POST.get("credit"),
                     order_reference=request.POST.get("reference", "").strip(),
                     booking_id=request.POST.get("booking") or None,
+                    reservation_id=request.POST.get("reservation") or None,
                     fund=fund,
                     donor_name=request.POST.get("donor_name", ""),
                     donor_phone=request.POST.get("donor_phone", ""),
@@ -231,9 +232,23 @@ def bank_page(request: HttpRequest) -> HttpResponse:
             .select_related("instance")
             .order_by("instance__date")[:200]
         )
+        from apps.reservations.models import Reservation
+
+        waiting_halls = list(
+            Reservation.objects.filter(status="RESERVED", amount_paise__gt=0).order_by("period")[
+                :200
+            ]
+        )
         funds = list(Fund.objects.filter(active=True))
     context.update(
-        {"credits": credits, "linked": linked, "waiting": waiting, "funds": funds, "form": form}
+        {
+            "credits": credits,
+            "linked": linked,
+            "waiting": waiting,
+            "waiting_halls": waiting_halls,
+            "funds": funds,
+            "form": form,
+        }
     )
     return render(request, "console/payments_bank.html", context)
 
@@ -244,7 +259,9 @@ def payment_list(request: HttpRequest) -> HttpResponse:
     context = _base(request, "list")
     q = request.GET.get("q", "").strip()
     with tenant_context(tenant):
-        query = Payment.objects.select_related("order", "order__booking").order_by("-created_at")
+        query = Payment.objects.select_related(
+            "order", "order__booking", "order__reservation"
+        ).order_by("-created_at")
         if q:
             query = query.filter(
                 Q(order__reference__iexact=q)
@@ -254,9 +271,15 @@ def payment_list(request: HttpRequest) -> HttpResponse:
             )
         rows = list(query[:200])
         refunds_due = list(
-            Payment.objects.filter(
-                order__booking__refund_due=True, status="PAYMENT_CAPTURED"
-            ).select_related("order", "order__booking")
+            Payment.objects.filter(status="PAYMENT_CAPTURED")
+            .filter(
+                Q(order__booking__refund_due=True)
+                | Q(
+                    order__reservation__status="CANCELLED",
+                    order__reservation__refund_due_paise__gt=0,
+                )
+            )
+            .select_related("order", "order__booking", "order__reservation")
         )
     context.update({"rows": rows, "q": q, "refunds_due": refunds_due})
     return render(request, "console/payments_list.html", context)
@@ -269,7 +292,12 @@ def payment_detail(request: HttpRequest, payment_id: Any) -> HttpResponse:
     with tenant_context(tenant):
         payment = (
             Payment.objects.select_related(
-                "order", "order__booking", "order__donation", "verified_by", "settlement"
+                "order",
+                "order__booking",
+                "order__reservation",
+                "order__donation",
+                "verified_by",
+                "settlement",
             )
             .filter(pk=as_uuid(payment_id))
             .first()

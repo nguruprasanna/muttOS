@@ -4,7 +4,7 @@ MANAGE  = $(COMPOSE) run --rm manage
 # Runtime-role shell (RLS enforced), e.g. for checking what the app can see.
 APP     = $(COMPOSE) run --rm web
 
-.PHONY: help bootstrap build up down logs migrate makemigrations seed test test-isolation \
+.PHONY: help bootstrap build up down logs migrate makemigrations seed test test-isolation test-concurrency \
         test-e2e lint format typecheck check-migrations audit-deps ci backup restore-test \
         shell lock
 
@@ -46,6 +46,9 @@ test: ## Run the full test suite
 
 test-isolation: ## Run tenant-isolation tests only
 	$(MANAGE) pytest tests/isolation
+
+test-concurrency: ## Run the concurrent-booking tests only (parallel DB connections)
+	$(MANAGE) pytest tests/concurrency
 
 test-e2e: ## Browser E2E + accessibility tests (Playwright/Chromium)
 	$(COMPOSE) run --rm e2e pytest tests/e2e -m e2e -p no:cacheprovider

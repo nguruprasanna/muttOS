@@ -78,6 +78,36 @@ an ADR.
 | E9 | **Plan billing** (the mutt paying the Sri Rayaru team for a paid plan): which account receives it, invoices/GST, and whether to automate renewals | Not built. Platform admins assign plans and "paid until" dates by hand. Phase E covers only devotees paying mutts |
 | E8 | **Hold time** for online seva payment (`PAYMENT_HOLD_MINUTES`, 30) and how long a UPI claim may hold a place unverified | 30 minutes; a UPI claim holds the place until checked or until the day passes |
 
+## Raised during Phase F
+
+| # | Question | Current behaviour |
+|---|---|---|
+| F1 | **Advance / part payment**: many halls take an advance and the balance before the event. Is this needed for the pilot mutts? | The full rent and deposit are paid at booking (or held for up to 7 days). No part payments |
+| F2 | **GST on hall and room rent**: rent from letting halls or rooms may attract GST depending on the institution, the amount per day and exemptions. A CA must advise each mutt | The platform does not compute or print GST. The receipt shows rent and deposit only |
+| F3 | **Deposit accounting**: a refundable deposit is not income. Should it get a separate receipt or voucher, and how should a kept deposit be recorded? | One receipt shows rent and deposit separately. A kept amount is recorded on the booking with its reason |
+| F4 | **Cancellation policy defaults** for new halls | None. The rent is not refunded unless the mutt adds rules; the deposit is always returned on cancellation. The sample mutt's 30-day 90 % / 7-day 50 % rules are illustrative only |
+| F5 | **Devotee self-service**: may devotees cancel or change a booking online? | No. The devotee contacts the office; staff with `reservation.manage` cancel |
+| F6 | **Identity proof for rooms** (as some mutts require) and limits such as "no single-person rooms" | Not collected or enforced. Mutts write such rules in the rules text, and the office checks at check-in |
+| F7 | **Free plan limit**: the blueprint says "— or 1 hall" for the smallest plan | Free plans may offer 1 hall or room (`max_resources`); paid plans have no limit. Platform admins can change this per plan |
+| F8 | **Phone hold length** (at most 7 days) and its release time (8 pm on the chosen day) | As stated; the office picks the day |
+
+**Product owner's answers (2026-12-01): built in a later phase, recorded here.**
+
+- **F1, the booking flow:** a booking becomes a **request**. The mutt confirms it
+  offline, then sends a payment request. Full or partial payment follows the mutt's
+  confirmation.
+- **F2, GST:** a per-mutt flag set by the mutt's admin. Nothing is computed until the
+  admin switches it on.
+- **F3, deposits:** a deposit gets its own receipt.
+- **F4, cancellation:** agreed with the mutt and done by the mutt admin for now.
+  Devotees may cancel themselves later.
+- **F5, devotee self-cancellation:** later.
+- **F6, identity proof:** offline for now. Devotees have no login today; they book with
+  name and mobile number. A devotee login, where proofs could be uploaded, would be a
+  separate feature.
+- **F7, the free-plan limit of one hall or room:** agreed.
+- **F8, phone holds:** 3 days normally, 7 days at most.
+
 ## Never decided in code (needs a CA or lawyer)
 
 - 80G eligibility of any donation type (Form 10BD/10BE obligations)

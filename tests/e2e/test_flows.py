@@ -118,9 +118,34 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
     tenant, owner = make_cms_tenant(
         "a11y-site", name="A11y Sample Mutt", owner_email="owner@a11y.example.test"
     )
+    from datetime import time, timedelta
+
+    from django.utils import timezone
+
+    from apps.reservations import services as halls
+    from apps.reservations.models import Resource, ResourceSlot
+    from apps.tenants.context import tenant_context
+
+    with tenant_context(tenant):
+        hall = Resource.objects.create(name="Main hall", capacity=200, deposit_paise=100000)
+        slot = ResourceSlot.objects.create(
+            resource=hall, name="Morning", start_time=time(6), end_time=time(14), rent_paise=500000
+        )
+    booking = halls.reserve(
+        tenant=tenant,
+        resource=hall,
+        day=timezone.localdate() + timedelta(days=5),
+        slot=slot,
+        channel="OFFICE",
+        actor=owner,
+        contact_name="Sample family",
+        payment=halls.Payment("CASH"),
+    )
     axe = Axe()
     page = browser.new_context().new_page()
     public = [
+        "/a11y-site/halls/",
+        f"/a11y-site/halls/{hall.pk}/",
         "/",
         "/accounts/login/",
         "/a11y-site/",
@@ -153,6 +178,12 @@ def test_accessibility_smoke(live_server, browser, otp_login) -> None:  # type: 
         "/a11y-site/manage/payments/all/",
         "/a11y-site/manage/payments/exceptions/",
         "/a11y-site/manage/payments/settings/",
+        "/a11y-site/manage/reservations/",
+        "/a11y-site/manage/reservations/new/",
+        f"/a11y-site/manage/reservations/{booking.pk}/",
+        "/a11y-site/manage/halls/",
+        "/a11y-site/manage/halls/new/",
+        f"/a11y-site/manage/halls/{hall.pk}/",
     ]
     failures: dict[str, list[str]] = {}
 
@@ -243,6 +274,9 @@ def test_team_member_builds_a_site_with_the_ai_studio(live_server, browser, sett
 
     home = TenantSite.objects.get(tenant__name="E2E Studio Mutt").home_page.specific
     assert home.site_template == "UTSAVA" and len(home.timings) == 2
+    # Close the browser before teardown: an in-flight preview request must not hold
+    # table locks while the test database is flushed (it deadlocked intermittently).
+    page.context.close()
     assert csp == [], csp
 
 
@@ -452,3 +486,89 @@ def test_devotee_books_a_paid_seva_pays_and_gets_a_receipt(live_server, browser,
     for page in (phone, desk, staff):
         page.context.close()
     assert phone_csp == [] and desk_csp == [] and staff_csp == [], (phone_csp, desk_csp, staff_csp)
+
+
+def test_hall_is_set_up_booked_paid_cancelled_and_refunded(live_server, browser, settings) -> None:  # type: ignore[no-untyped-def]
+    """Phase F gate (blueprint E2E 12): create hall → availability → reserve → pay
+    (rent + deposit) → confirm → cancellation → refund."""
+    from apps.payments import services as payments
+    from apps.payments.models import Provider, Refund
+    from apps.reservations.models import Reservation
+    from apps.tenants.context import tenant_context
+
+    settings.PLATFORM_PUBLIC_URL = live_server.url
+    tenant, owner = make_cms_tenant(
+        "hall-mutt", name="Hall Mutt", owner_email="owner@hall.example.test"
+    )
+    payments.save_gateway(
+        actor=owner, tenant=tenant, provider=Provider.MOCK, enabled=True, mode="TEST", key_id=""
+    )
+
+    # 1. The owner sets up the hall: rent per session, deposit, cancellation policy.
+    staff = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    staff_csp = _watch_csp(staff)
+    staff.goto(f"{live_server.url}/accounts/login/")
+    staff.get_by_role("link", name="Continue with Google").click()
+    staff.get_by_label("Google account email").fill("owner@hall.example.test")
+    staff.get_by_role("button", name="Continue").click()
+    staff.goto(f"{live_server.url}/hall-mutt/manage/halls/")
+    staff.get_by_role("link", name="Add a hall or room").click()
+    staff.get_by_label("Name", exact=True).fill("Kalyana mantapa")
+    staff.get_by_label("Refundable deposit in ₹").fill("2000")
+    staff.get_by_role("button", name="Save").click()
+    expect(staff.get_by_text("Sessions and rent")).to_be_visible()
+    staff.get_by_label("Session name").fill("Morning")
+    staff.get_by_label("From", exact=True).fill("06:00")
+    staff.get_by_label("To", exact=True).fill("14:00")
+    staff.get_by_label("Rent (₹)").fill("5000")
+    staff.get_by_role("button", name="Add session").click()
+    expect(staff.get_by_text("Session added.")).to_be_visible()
+    staff.get_by_label("Cancelled at least (days before)").fill("3")
+    staff.get_by_label("Rent refunded (%)").fill("50")
+    staff.get_by_role("button", name="Add / change rule").click()
+    expect(staff.get_by_text("3 or more days before: 50% of the rent back.")).to_be_visible()
+
+    # 2. A devotee sees the free dates on a phone, books and pays rent + deposit.
+    phone = browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    ).new_page()
+    phone_csp = _watch_csp(phone)
+    phone.goto(f"{live_server.url}/hall-mutt/halls/")
+    phone.get_by_role("link", name=re.compile("Kalyana mantapa")).click()
+    expect(phone.get_by_text("Free").first).to_be_visible()
+    phone.locator("label.s-slot-choice:not(.is-closed)").nth(5).click()
+    phone.get_by_label("Your name").fill("Lakshmi Rao")
+    phone.get_by_label("Mobile number").fill("9123400009")
+    phone.get_by_label("Occasion (e.g. upanayana, wedding)").fill("Upanayana")
+    phone.get_by_label("I have read the rules and the cancellation policy.").check()
+    phone.get_by_role("button", name="Book and pay").click()
+    expect(phone.get_by_role("heading", name="Make your offering")).to_be_visible()
+    expect(phone.get_by_text("₹7,000").first).to_be_visible()
+    phone.get_by_role("button", name=re.compile("Pay with Test gateway")).click()
+    phone.get_by_role("button", name="Pay (success)").click()
+    expect(phone.get_by_text("Your booking is confirmed.")).to_be_visible()
+    phone.get_by_role("link", name="View your receipt").click()
+    expect(phone.get_by_text("refundable deposit ₹2,000")).to_be_visible()
+    with tenant_context(tenant):
+        booking = Reservation.objects.get()
+    assert booking.status == "CONFIRMED" and booking.deposit_status == "HELD"
+
+    # 3. The office sees it on the board, cancels (policy: 50% rent + deposit back) and
+    #    refunds through the gateway.
+    staff.goto(f"{live_server.url}/hall-mutt/manage/reservations/")
+    staff.locator("li.post", has_text="Lakshmi Rao").get_by_role("link", name="Open").click()
+    staff.get_by_text("Cancel this booking").click()
+    expect(staff.get_by_text("₹4,500 in all")).to_be_visible()
+    staff.get_by_label("Reason").fill("Family postponed the function")
+    staff.get_by_role("button", name="Cancel booking").click()
+    expect(staff.get_by_text("₹4,500 is due back by the policy.")).to_be_visible()
+    staff.get_by_role("button", name=re.compile("Refund through Test gateway")).click()
+    expect(staff.get_by_text("Refund recorded.")).to_be_visible()
+    with tenant_context(tenant):
+        booking.refresh_from_db()
+        refund = Refund.objects.get()
+    assert booking.status == "CANCELLED" and booking.refund_due_paise == 0
+    assert refund.amount_paise == 4_500_00
+    for page in (phone, staff):
+        page.context.close()
+    assert phone_csp == [] and staff_csp == [], (phone_csp, staff_csp)

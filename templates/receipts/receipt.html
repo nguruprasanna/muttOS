@@ -19,6 +19,7 @@
     </dl>
     {% if receipt.booking.seva.presence_required %}<p class="receipt__note">🙏 {% translate "Please be present at the mutt for this seva." %}</p>{% endif %}
     {% if receipt.booking.seva.receipt_note %}<p class="receipt__note">{{ receipt.booking.seva.receipt_note }}</p>{% endif %}
+    {% if receipt.reservation.resource.terms %}<p class="receipt__note">{{ receipt.reservation.resource.terms|linebreaksbr }}</p>{% endif %}
     {% if receipt.tax_statement %}<p class="receipt__tax">{{ receipt.tax_statement }}</p>{% endif %}
     <footer class="receipt__foot">
       <a class="btn btn--primary" href="{{ pdf_url }}">{% translate "Download PDF" %}</a>

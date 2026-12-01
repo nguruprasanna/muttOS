@@ -23,6 +23,10 @@ class StoragePlan(models.Model):
     # Razorpay / Cashfree checkout (the mutt's own merchant account). Direct UPI by
     # QR / UPI ID is available on every plan.
     allow_gateways = models.BooleanField(_("online payment gateways"), default=False)
+    # Halls / rooms a mutt may offer for booking. Empty = no limit.
+    max_resources = models.PositiveSmallIntegerField(
+        _("halls / rooms offered (empty = no limit)"), null=True, blank=True
+    )
     is_default = models.BooleanField(_("default for new mutts"), default=False)
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)

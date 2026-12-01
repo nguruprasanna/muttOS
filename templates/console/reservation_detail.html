@@ -1,0 +1,64 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money %}
+{% block title %}{{ r.resource_name }} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><div class="crumbs"><a href="../">{% translate "Hall bookings" %}</a></div>
+  <h1>{{ r.resource_name }} – {% if r.channel == "MUTT_USE" %}{% translate "Mutt's own use" %}{% else %}{{ r.contact_name }}{% endif %}</h1><p>{{ r.when }}</p></div>
+  <div class="row">{% if r.receipt %}<a class="btn" href="../../receipts/{{ r.receipt.pk }}/">{% translate "Receipt" %} {{ r.receipt.number }}</a>{% endif %}</div></div>
+<p>{% include "console/_reservation_status.html" %}</p>
+
+<div class="media-layout media-layout--wide">
+<section class="panel"><div class="panel__body"><dl class="facts">
+  <dt>{% translate "When" %}</dt><dd>{{ r.when }}</dd>
+  {% if r.devotee %}<dt>{% translate "Contact" %}</dt><dd>{{ r.contact_name }} · {{ r.devotee.phone }}{% if r.devotee.email %} · {{ r.devotee.email }}{% endif %}</dd>{% endif %}
+  {% if r.occasion %}<dt>{% translate "Occasion" %}</dt><dd>{{ r.occasion }}</dd>{% endif %}
+  {% if r.guests %}<dt>{% translate "Guests" %}</dt><dd>{{ r.guests }}</dd>{% endif %}
+  <dt>{% translate "Rent" %}</dt><dd>{{ r.rent_paise|inr|default:"—" }}</dd>
+  {% if r.deposit_paise %}<dt>{% translate "Deposit" %}</dt><dd>{{ r.deposit_paise|inr }} · {{ r.get_deposit_status_display }}{% if r.deposit_returned_paise %} ({% blocktranslate with a=r.deposit_returned_paise|inr %}{{ a }} returned{% endblocktranslate %}){% endif %}{% if r.deposit_note %}<br><small class="u-muted">{{ r.deposit_note }}</small>{% endif %}</dd>{% endif %}
+  <dt>{% translate "Total" %}</dt><dd><b>{{ r.amount_paise|inr|default:"—" }}</b></dd>
+  {% if r.paid_at %}<dt>{% translate "Paid" %}</dt><dd>{{ r.paid_at|date:"j M Y, g:i A" }} · {{ r.payment_mode_label }}{% if r.payment_reference %} ({{ r.payment_reference }}){% endif %}</dd>{% endif %}
+  {% if r.status == "RESERVED" %}<dt>{% translate "Held until" %}</dt><dd>{% if r.hold_expires_at %}{{ r.hold_expires_at|date:"j M Y, g:i A" }}{% else %}{% translate "UPI payment being checked" %}{% endif %}</dd>{% endif %}
+  <dt>{% translate "Booked" %}</dt><dd>{{ r.created_at|date:"j M Y, g:i A" }} · {{ r.get_channel_display }}</dd>
+  {% if r.cancel_reason %}<dt>{% translate "Cancelled" %}</dt><dd>{{ r.cancel_reason }}{% if r.cancelled_by_mutt %} ({% translate "by the mutt" %}){% endif %}</dd>{% endif %}
+  {% if r.notes %}<dt>{% translate "Office note" %}</dt><dd>{{ r.notes }}</dd>{% endif %}
+  {% if payment %}<dt>{% translate "Online payment" %}</dt><dd><a href="../../payments/{{ payment.pk }}/">{{ payment.get_provider_display }} · {{ payment.amount_paise|inr }}</a>{% if payment.refunded_paise %} · {% blocktranslate with a=payment.refunded_paise|inr %}{{ a }} refunded{% endblocktranslate %}{% endif %}</dd>{% endif %}
+</dl></div></section>
+
+<section class="panel"><div class="panel__head"><h2>{% translate "What next" %}</h2></div><div class="panel__body form">
+  {% if r.status == "RESERVED" %}
+    {% if claims %}<p class="alert alert--notice">{% blocktranslate with utr=claims.0.claimed_utr %}The devotee says they paid by UPI (UTR {{ utr }}). Check it under Payments → To check.{% endblocktranslate %}</p>{% endif %}
+    {% if can_operate %}<details class="inline-menu inline-menu--flow" open><summary class="btn btn--primary">{% translate "Take payment at the office" %}</summary>
+      <form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="action" value="pay">{% include "console/_paymodes.html" %}<button class="btn btn--primary" type="submit">{% blocktranslate with a=r.amount_paise|inr %}Received {{ a }}{% endblocktranslate %}</button></form></details>
+    {% if order %}<div class="field"><label for="paylink">{% translate "Payment link for the devotee" %}</label><input id="paylink" value="{{ pay_link }}" readonly><span class="help">{% blocktranslate with ref=order.reference %}Reference {{ ref }}. Send it by WhatsApp or SMS; the booking is confirmed when the money arrives.{% endblocktranslate %}</span></div>
+    {% elif online_ready %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><button class="btn" type="submit">{% translate "Make a payment link" %}</button></form>{% endif %}{% endif %}
+  {% endif %}
+  {% if r.status == "CONFIRMED" and can_operate %}{% if started %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="complete"><button class="btn btn--primary" type="submit">✓ {% translate "Mark completed" %}</button></form>{% else %}<p class="u-muted">{% translate "After the booking, mark it completed here, then settle the deposit." %}</p>{% endif %}{% endif %}
+
+  {% if r.status == "RESERVED" or r.status == "CONFIRMED" %}{% if can_manage %}<details class="inline-menu inline-menu--flow"><summary class="btn btn--ghost">{% translate "Cancel this booking" %}</summary>
+    <form method="post" class="menu-form">{% csrf_token %}<input type="hidden" name="action" value="cancel">
+      {% if r.paid_at and r.amount_paise %}<p>{% blocktranslate with days=quote.days_before pct=quote.percent rent=quote.rent_back|inr dep=quote.deposit_back|inr tot=quote.total|inr %}{{ days }} days before: {{ pct }}% of the rent ({{ rent }}) and the deposit ({{ dep }}) are due back – {{ tot }} in all.{% endblocktranslate %}</p>
+      <label class="field--check"><input type="checkbox" name="by_mutt" value="1"> {% blocktranslate with tot=quote_by_mutt.total|inr %}The mutt is cancelling – refund everything ({{ tot }}){% endblocktranslate %}</label>{% endif %}
+      <div class="field"><label for="reason">{% translate "Reason" %}</label><input id="reason" name="reason" required maxlength="200"></div>
+      <button class="btn" type="submit">{% translate "Cancel booking" %}</button></form></details>{% endif %}{% endif %}
+
+  {% if r.status == "CANCELLED" and r.refund_due_paise %}{% if can_approve %}
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="refund">
+      <p>{% blocktranslate with a=r.refund_due_paise|inr %}{{ a }} is due back by the policy.{% endblocktranslate %}</p>
+      <div class="field"><label for="amount">{% translate "Amount to refund (₹)" %}</label><input id="amount" name="amount" type="number" min="1" step="0.01" value="{% widthratio r.refund_due_paise 100 1 %}" required></div>
+      {% if not payment or payment.provider == "UPI_DIRECT" %}<div class="field"><label for="ref">{% if payment %}{% translate "UTR of the money sent back" %}{% else %}{% translate "How it was returned (cash, UPI reference…)" %}{% endif %}</label><input id="ref" name="reference" maxlength="80" required></div>{% endif %}
+      <button class="btn btn--primary" type="submit">{% if payment and payment.provider != "UPI_DIRECT" %}{% blocktranslate with gw=payment.get_provider_display %}Refund through {{ gw }}{% endblocktranslate %}{% else %}{% translate "Record the refund" %}{% endif %}</button></form>
+  {% else %}<p class="u-muted">{% translate "The accounts team (approval) makes the refund." %}</p>{% endif %}{% endif %}
+
+  {% if r.status == "COMPLETED" and r.deposit_status == "HELD" %}{% if can_approve %}
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="deposit">
+      <p>{% blocktranslate with d=r.deposit_paise|inr %}Return the deposit of {{ d }}.{% endblocktranslate %}</p>
+      <div class="field"><label for="keep">{% translate "Amount kept (₹), if any" %}</label><input id="keep" name="keep" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label for="dreason">{% translate "Why kept (damage, extra hours…)" %}</label><input id="dreason" name="reason" maxlength="150"></div>
+      {% if not payment or payment.provider == "UPI_DIRECT" %}<div class="field"><label for="dref">{% if payment %}{% translate "UTR of the money sent back" %}{% else %}{% translate "How it was returned (cash, UPI reference…)" %}{% endif %}</label><input id="dref" name="reference" maxlength="80"></div>{% endif %}
+      <button class="btn btn--primary" type="submit">{% translate "Settle the deposit" %}</button></form>
+  {% else %}<p class="u-muted">{% translate "The accounts team (approval) returns the deposit." %}</p>{% endif %}{% endif %}
+  {% if r.status == "EXPIRED" or r.status == "COMPLETED" and r.deposit_status != "HELD" or r.status == "CANCELLED" and not r.refund_due_paise %}<p class="u-muted">{% translate "Nothing more to do." %}</p>{% endif %}
+</div></section>
+</div>
+{% if policy %}<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Cancellation policy" %}</h2></div><div class="panel__body"><ul>{% for line in policy %}<li>{{ line }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% endblock %}

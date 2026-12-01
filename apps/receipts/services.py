@@ -70,6 +70,30 @@ def issue_for_booking(booking: Any) -> Receipt:
         )
 
 
+def issue_for_reservation(reservation: Any) -> Receipt:
+    """Rent and the refundable deposit, shown separately on the receipt."""
+    tenant = reservation.tenant
+    with tenant_context(tenant):
+        description = f"{reservation.resource_name} – {reservation.when}"
+        if reservation.occasion:
+            description += f" – {reservation.occasion}"
+        description += f". Rent {format_inr(reservation.rent_paise)}"
+        if reservation.deposit_paise:
+            description += f" + refundable deposit {format_inr(reservation.deposit_paise)}"
+        return _issue(
+            tenant,
+            kind=ReceiptKind.RESOURCE,
+            reservation=reservation,
+            payer_name=reservation.contact_name,
+            description=description[:300],
+            amount_paise=reservation.amount_paise,
+            payment_mode=reservation.payment_mode,
+            payment_reference=reservation.payment_reference,
+            issued_at=reservation.paid_at or timezone.now(),
+            tax_statement="",  # rent: no 80G statement
+        )
+
+
 def tax_statement_for(donation: Any, profile: Any) -> str:
     """Text printed about 80G, decided ONLY by the mutt's recorded configuration:
     the profile must be APPROVED with a URN and valid on the day, the fund must be

@@ -54,6 +54,7 @@ def ensure_default_plans() -> None:
                 "max_upload_bytes": max_upload,
                 "allow_video": video,
                 "allow_gateways": rupees > 0,
+                "max_resources": None if rupees > 0 else 1,
                 "is_default": default,
                 "sort_order": order,
             },

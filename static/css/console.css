@@ -351,3 +351,21 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -18px rgba(28
 .form--settings { max-width: 680px; }
 .topbar form.row input:not([type]), .topbar form.row input[type="date"], .topbar form.row input[type="search"] {
   min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong); font: inherit; background: #fff; color: var(--ink); }
+
+/* Hall bookings (Phase F): week board */
+.board th, .board td { text-align: center; vertical-align: top; min-width: 96px; }
+.board tbody th { text-align: left; min-width: 150px; }
+.board__cell { font-size: 13px; }
+.board__cell a { display: block; font-weight: 600; text-decoration: none; color: var(--ink); }
+.board__cell small { display: block; color: var(--muted); }
+.board__cell.is-confirmed, .board__cell.is-completed { background: var(--ok-soft); }
+.board__cell.is-reserved { background: var(--warn-soft); }
+.board__cell.is-closed { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 7px); }
+.board__free { color: var(--brand) !important; font-weight: 500 !important; }
+.nights { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; padding: 0; margin: 0; }
+.nights li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; font-size: 13px; }
+.nights li small { color: var(--muted); }
+.nights .is-booked { background: var(--ok-soft); } .nights .is-closed { opacity: .6; }
+.inline-menu--flow .menu-form { position: static; width: auto; margin-top: 10px; box-shadow: none; }
+.board tbody th { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.board tbody th small { font-weight: 500; }

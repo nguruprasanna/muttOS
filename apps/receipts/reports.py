@@ -26,6 +26,7 @@ REPORTS = {
     "sevas": "Seva bookings",
     "donations": "Donations",
     "campaigns": "Campaigns",
+    "halls": "Hall & room bookings (occupancy and rent)",
 }
 
 
@@ -223,6 +224,8 @@ def _rows(kind: str, start: date, end: date) -> list[list[Any]]:
                 ]
             )
         return rows
+    if kind == "halls":
+        return _hall_rows(start, end)
     from apps.campaigns.models import Campaign
 
     rows = [
@@ -258,6 +261,66 @@ def _rows(kind: str, start: date, end: date) -> list[list[Any]]:
                 count,
             ]
         )
+    return rows
+
+
+def _hall_rows(start: date, end: date) -> list[list[Any]]:
+    """Every hall / room booking starting in the period, then per hall: bookings and
+    rent (cancelled and expired bookings are listed but not counted)."""
+    from apps.reservations.models import Reservation
+
+    rows: list[list[Any]] = [
+        [
+            "Starts",
+            "Ends",
+            "Hall / room",
+            "Session / nights",
+            "Booked by",
+            "Occasion",
+            "Guests",
+            "Status",
+            "Channel",
+            "Rent (INR)",
+            "Deposit (INR)",
+            "Deposit",
+            "Deposit returned (INR)",
+            "Refund due (INR)",
+            "Receipt",
+        ]
+    ]
+    per_hall: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for r in (
+        Reservation.objects.filter(start_date__gte=start, start_date__lte=end)
+        .select_related("receipt")
+        .order_by("period")
+    ):
+        receipt = getattr(r, "receipt", None)
+        rows.append(
+            [
+                f"{timezone.localtime(r.period.lower):%Y-%m-%d %H:%M}",
+                f"{timezone.localtime(r.period.upper):%Y-%m-%d %H:%M}",
+                r.resource_name,
+                f"{r.nights} night(s)" if r.nights else r.slot_name,
+                r.contact_name,
+                r.occasion,
+                r.guests or "",
+                r.get_status_display(),
+                r.get_channel_display(),
+                _rupees(r.rent_paise),
+                _rupees(r.deposit_paise),
+                r.get_deposit_status_display(),
+                _rupees(r.deposit_returned_paise),
+                _rupees(r.refund_due_paise),
+                receipt.number if receipt else "",
+            ]
+        )
+        if r.status in ("CONFIRMED", "COMPLETED"):
+            per_hall[r.resource_name][0] += 1
+            per_hall[r.resource_name][1] += r.rent_paise
+    rows.append([])
+    rows.append(["Hall / room", "Bookings (confirmed or completed)", "Rent (INR)"])
+    for name, (count, rent) in sorted(per_hall.items()):
+        rows.append([name, count, _rupees(rent)])
     return rows
 
 

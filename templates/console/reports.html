@@ -8,6 +8,7 @@
   <div class="panel kpi kpi--accent"><small>{% translate "Collected" %}</small><b>{{ total|inr }}</b><span>{% translate "receipts, excluding void" %}</span></div>
   <div class="panel kpi"><small>{% translate "Sevas" %}</small><b>{{ by_kind.SEVA.total|default:0|inr }}</b><span>{{ by_kind.SEVA.n|default:0 }} {% translate "receipts" %}</span></div>
   <div class="panel kpi"><small>{% translate "Donations" %}</small><b>{{ by_kind.DONATION.total|default:0|inr }}</b><span>{{ by_kind.DONATION.n|default:0 }} {% translate "receipts" %}</span></div>
+  {% if by_kind.RESOURCE %}<div class="panel kpi"><small>{% translate "Halls & rooms (incl. deposits)" %}</small><b>{{ by_kind.RESOURCE.total|default:0|inr }}</b><span>{{ by_kind.RESOURCE.n|default:0 }} {% translate "receipts" %}</span></div>{% endif %}
 </div>
 <div class="grid--2">
   <section class="panel"><div class="panel__head"><h2>{% translate "By payment method" %}</h2></div><div class="panel__body"><ul class="list-plain">{% for r in by_mode %}<li><span>{{ r.payment_mode|title|default:"—" }} <small class="u-muted">({{ r.n }})</small></span><b>{{ r.total|inr }}</b></li>{% empty %}<li class="u-muted">{% translate "Nothing in this period." %}</li>{% endfor %}</ul></div></section>

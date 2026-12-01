@@ -1,0 +1,28 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n static money %}
+{% block title %}{% translate "Halls & rooms" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><h1>{% translate "Halls & rooms" %}</h1><p>{% translate "What the mutt lets, when, for how much, and the cancellation policy." %}{% if limit is not None %} {% blocktranslate count n=limit %}Your plan allows {{ n }} to be offered.{% plural %}Your plan allows {{ n }} to be offered.{% endblocktranslate %}{% endif %}</p></div>
+  <a class="btn btn--primary" href="new/"><svg class="icon"><use href="{% static 'img/icons.svg' %}#plus"/></svg>{% translate "Add a hall or room" %}</a></div>
+<div class="media-layout media-layout--wide">
+  <section class="panel"><div class="panel__head"><h2>{% translate "Halls & rooms" %} <span class="chip">{{ resources|length }}</span></h2></div>
+    <div class="panel__body">{% if resources %}<ul class="posts">{% for x in resources %}
+      <li class="post"><div class="post__body"><b>{{ x.name }}</b>
+        <small>{{ x.get_kind_display }}{% if x.capacity %} · {% blocktranslate with n=x.capacity %}up to {{ n }} people{% endblocktranslate %}{% endif %}{% if x.by_night %} · {{ x.nightly_rate_paise|inr }} / {% translate "night" %}{% else %} · {% blocktranslate count n=x.slots.all|length %}{{ n }} session{% plural %}{{ n }} sessions{% endblocktranslate %}{% endif %}{% if x.deposit_paise %} · {% translate "deposit" %} {{ x.deposit_paise|inr }}{% endif %}</small>
+        <span>{% if x.active %}<span class="chip chip--ok">{% translate "Offered" %}</span>{% else %}<span class="chip">{% translate "Not offered" %}</span>{% endif %}{% if x.online %} <span class="chip">{% translate "Website" %}</span>{% endif %}{% if x.at_counter %} <span class="chip">{% translate "Office" %}</span>{% endif %}</span></div>
+        <div class="post__actions"><a class="btn btn--sm" href="{{ x.pk }}/">{% translate "Edit" %}</a></div></li>
+    {% endfor %}</ul>{% else %}<p class="empty">{% translate "None yet. Add the mutt's hall or guest rooms." %}</p>{% endif %}</div></section>
+  <section class="panel"><div class="panel__head"><h2>{% translate "Closed dates" %}</h2></div><div class="panel__body form">
+    <p class="u-muted">{% translate "Festivals, repairs, the mutt's own events: no bookings on these dates." %}</p>
+    <ul class="list-plain">{% for b in blackouts %}<li><span>{{ b.start_date|date:"j M Y" }}{% if b.end_date != b.start_date %} – {{ b.end_date|date:"j M Y" }}{% endif %} · {% if b.resource %}{{ b.resource.name }}{% else %}{% translate "all" %}{% endif %}{% if b.reason %} <small class="u-muted">{{ b.reason }}</small>{% endif %}</span>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_blackout"><input type="hidden" name="blackout" value="{{ b.pk }}"><button class="btn btn--sm btn--ghost" type="submit" title="{% translate 'Open again' %}"><svg class="icon"><use href="{% static 'img/icons.svg' %}#trash"/></svg><span class="visually-hidden">{% translate "Open again" %}</span></button></form></li>{% empty %}<li class="u-muted">{% translate "None." %}</li>{% endfor %}</ul>
+    {% if affected %}<div class="alert alert--notice" role="alert"><p>{% translate "Already booked on those dates (not cancelled):" %}</p><ul>{% for r in affected %}<li><a href="../reservations/{{ r.pk }}/">{{ r.resource_name }} – {{ r.contact_name }} – {{ r.when }}</a></li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="add_blackout">
+      <div class="form form--2"><div class="field"><label for="b-start">{% translate "From" %}</label><input id="b-start" type="date" name="start_date" required></div>
+        <div class="field"><label for="b-end">{% translate "To" %}</label><input id="b-end" type="date" name="end_date" required></div></div>
+      <div class="field"><label for="b-res">{% translate "For" %}</label><select id="b-res" name="resource"><option value="">{% translate "All halls and rooms" %}</option>{% for x in resources %}<option value="{{ x.pk }}">{{ x.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="b-reason">{% translate "Reason (shown on the website)" %}</label><input id="b-reason" name="reason" maxlength="120"></div>
+      <button class="btn" type="submit">{% translate "Close these dates" %}</button></form>
+  </div></section>
+</div>
+{% endblock %}

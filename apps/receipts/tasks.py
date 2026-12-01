@@ -27,7 +27,9 @@ def _load(tenant_id: str, receipt_id: str) -> tuple[Tenant, Receipt | None]:
     tenant = Tenant.objects.get(pk=tenant_id)
     with tenant_context(tenant):
         receipt = (
-            Receipt.objects.select_related("booking__devotee", "donation__devotee")
+            Receipt.objects.select_related(
+                "booking__devotee", "donation__devotee", "reservation__devotee"
+            )
             .filter(pk=receipt_id)
             .first()
         )
@@ -81,7 +83,7 @@ def email_receipt(self: Any, tenant_id: str, receipt_id: str) -> str:
     tenant, receipt = _load(tenant_id, receipt_id)
     if receipt is None:
         return "gone"
-    owner = receipt.booking or receipt.donation
+    owner = receipt.booking or receipt.donation or receipt.reservation
     devotee = getattr(owner, "devotee", None)
     address = getattr(devotee, "email", "") if devotee else ""
     if not address:

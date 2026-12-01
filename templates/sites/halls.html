@@ -1,0 +1,11 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block subhead %}<p class="s-lead s-lead--center">{% translate "The mutt's hall and rooms for functions and stays. Choose one to see the free dates." %}</p>{% endblock %}
+{% block page_content %}
+  {% if resources %}<div class="s-sevas s-sevas--full">{% for r in resources %}
+    <a class="s-seva" href="{{ r.pk }}/"><span class="s-seva__name">{{ r.name }}</span>
+      {% if r.description %}<span class="s-seva__text">{{ r.description|truncatewords:30 }}</span>{% endif %}
+      <span class="s-seva__meta">{{ r.get_kind_display }}{% if r.capacity %} · {% blocktranslate with n=r.capacity %}up to {{ n }} people{% endblocktranslate %}{% endif %}</span>
+      <span class="s-seva__price">{% if r.by_night %}{% blocktranslate with a=r.nightly_rate_paise|inr %}{{ a }} a night{% endblocktranslate %}{% else %}{% with first=r.slots.all|first %}{% if first %}{% blocktranslate with a=first.rent_paise|inr %}from {{ a }}{% endblocktranslate %}{% endif %}{% endwith %}{% endif %}</span></a>
+  {% endfor %}</div>{% else %}<p class="s-empty">{% translate "Halls and rooms will appear here." %}</p>{% endif %}
+{% endblock %}

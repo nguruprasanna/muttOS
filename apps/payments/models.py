@@ -2,7 +2,8 @@
 or Cashfree merchant account). The platform never holds a mutt's money.
 
 * ``PaymentAccount``   – a mutt's payment method and (encrypted) credentials.
-* ``PaymentOrder``     – what is being paid for (a seva booking or a donation).
+* ``PaymentOrder``     – what is being paid for (a seva booking, a hall / room
+  booking or a donation).
 * ``PaymentAttempt``   – one try to pay an order (a gateway checkout or a UPI claim).
 * ``Payment``          – money the provider (or the mutt, for direct UPI) says moved.
 * ``PaymentWebhook``   – every provider event, stored raw BEFORE processing; immutable.
@@ -85,6 +86,11 @@ class PaymentAccount(TenantOwnedModel):
 class Purpose(models.TextChoices):
     SEVA = "SEVA", _("Seva booking")
     DONATION = "DONATION", _("Donation")
+    RESOURCE = "RESOURCE", _("Hall / room booking")
+
+
+# Orders that hold something (a seva place, a hall's time) while the devotee pays.
+HOLDING_PURPOSES = ("SEVA", "RESOURCE")
 
 
 class OrderStatus(models.TextChoices):
@@ -103,6 +109,13 @@ class PaymentOrder(TenantOwnedModel):
     purpose = models.CharField(max_length=8, choices=Purpose.choices)
     booking = models.OneToOneField(
         "sevas.SevaBooking",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="payment_order",
+    )
+    reservation = models.OneToOneField(
+        "reservations.Reservation",
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -146,6 +159,10 @@ class PaymentOrder(TenantOwnedModel):
             models.CheckConstraint(
                 condition=~Q(purpose="SEVA") | Q(booking__isnull=False),
                 name="seva_order_has_booking",
+            ),
+            models.CheckConstraint(
+                condition=~Q(purpose="RESOURCE") | Q(reservation__isnull=False),
+                name="resource_order_has_reservation",
             ),
         ]
 

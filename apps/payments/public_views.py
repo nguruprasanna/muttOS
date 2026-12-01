@@ -81,7 +81,7 @@ def pay_page(request: HttpRequest, token: Any) -> HttpResponse:
         claims = list(order.attempts.filter(provider=Provider.UPI_DIRECT).order_by("-created_at"))
         receipt = None
         if order.status == OrderStatus.PAID:
-            target = order.booking if order.booking_id else order.donation
+            target = services.held(order) or order.donation
             receipt = getattr(target, "receipt", None)
     methods = services.methods(tenant)
     upi = next((m for m in methods if m.provider == Provider.UPI_DIRECT), None)

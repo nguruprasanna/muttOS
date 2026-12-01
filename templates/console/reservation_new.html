@@ -1,0 +1,45 @@
+{% extends "console/mutt_base.html" %}
+{% load i18n money %}
+{% block title %}{% translate "New hall booking" %} · {{ tenant.name }}{% endblock %}
+{% block content %}
+<div class="topbar"><div><div class="crumbs"><a href="../">{% translate "Hall bookings" %}</a></div><h1>{% translate "New booking" %}</h1></div></div>
+{% if not resources %}<section class="panel"><div class="panel__body"><p class="empty">{% translate "No hall or room is booked at the office yet." %}</p></div></section>{% else %}
+<form method="get" class="panel"><div class="panel__body form form--2">
+  <div class="field"><label for="g-resource">{% translate "Hall / room" %}</label><select id="g-resource" name="resource">{% for x in resources %}<option value="{{ x.pk }}" {% if x == resource %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="g-day">{% if resource.by_night %}{% translate "Check-in day" %}{% else %}{% translate "Day" %}{% endif %}</label><input id="g-day" type="date" name="day" value="{{ day|date:'Y-m-d' }}"></div>
+  <div><button class="btn" type="submit">{% translate "Show free times" %}</button></div>
+</div></form>
+
+<section class="panel u-mt"><div class="panel__head"><h2>{% translate "Free and booked" %}</h2></div><div class="panel__body table-wrap">
+  {% if resource.by_night %}<ul class="nights">{% for n in availability %}<li class="{% if n.booked %}is-booked{% elif n.reason %}is-closed{% else %}is-free{% endif %}"><b>{{ n.day|date:"D j M" }}</b><small>{% if n.booked %}{% translate "Booked" %}{% elif n.reason %}{{ n.reason }}{% else %}{% translate "Free" %}{% endif %}</small></li>{% endfor %}</ul>
+  {% else %}<table class="table board"><thead><tr><th scope="col">{% translate "Day" %}</th>{% for s in slots %}<th scope="col">{{ s.name }}<br><small>{{ s.start_time|time:"g:i A" }}–{{ s.end_time|time:"g:i A" }} · {{ s.rent_paise|inr }}</small></th>{% endfor %}</tr></thead>
+    <tbody>{% for row in availability %}<tr><th scope="row">{{ row.day|date:"D j M" }}</th>{% for c in row.choices %}<td class="board__cell{% if c.booked %} is-confirmed{% elif c.reason %} is-closed{% endif %}">{% if c.booked %}<small>{% translate "Booked" %}</small>{% elif c.reason %}<small>{{ c.reason }}</small>{% else %}<small>{% translate "Free" %}</small>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>{% endif %}
+</div></section>
+
+<form method="post" class="panel u-mt">{% csrf_token %}<input type="hidden" name="resource" value="{{ resource.pk }}">
+  <div class="panel__head"><h2>{% blocktranslate with n=resource.name %}Book {{ n }}{% endblocktranslate %}</h2></div>
+  <div class="panel__body form form--2">
+    <div class="field"><label for="day">{% if resource.by_night %}{% translate "Check-in day" %}{% else %}{% translate "Day" %}{% endif %}</label><input id="day" type="date" name="day" value="{{ day|date:'Y-m-d' }}" required></div>
+    {% if resource.by_night %}<div class="field"><label for="nights">{% translate "Nights" %}</label><input id="nights" type="number" name="nights" min="1" max="{{ resource.max_nights }}" value="{{ post.nights|default:1 }}" required><span class="help">{% blocktranslate with r=resource.nightly_rate_paise|inr %}{{ r }} a night{% endblocktranslate %}</span></div>
+    {% else %}<div class="field"><label for="slot">{% translate "Session" %}</label><select id="slot" name="slot" required>{% for s in slots %}<option value="{{ s.pk }}" {% if post.slot == s.pk|stringformat:"s" or request.GET.slot == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }} · {{ s.start_time|time:"g:i A" }}–{{ s.end_time|time:"g:i A" }} · {{ s.rent_paise|inr }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="field"><label for="name">{% translate "Name" %}</label><input id="name" name="name" maxlength="150" value="{{ post.name }}"></div>
+    <div class="field"><label for="phone">{% translate "Mobile number" %}</label><input id="phone" name="phone" maxlength="20" inputmode="tel" value="{{ post.phone }}"></div>
+    <div class="field"><label for="email">{% translate "Email (for the receipt)" %}</label><input id="email" name="email" type="email" maxlength="254" value="{{ post.email }}"></div>
+    <div class="field"><label for="occasion">{% translate "Occasion" %}</label><input id="occasion" name="occasion" maxlength="120" value="{{ post.occasion }}"></div>
+    <div class="field"><label for="guests">{% translate "Guests" %}</label><input id="guests" name="guests" type="number" min="1" {% if resource.capacity %}max="{{ resource.capacity }}"{% endif %} value="{{ post.guests }}"></div>
+    <div class="field"><label for="notes">{% translate "Office note (not shown to the devotee)" %}</label><input id="notes" name="notes" maxlength="300" value="{{ post.notes }}"></div>
+  </div>
+  <div class="panel__body u-border-top form">
+    {% if resource.deposit_paise %}<p class="u-muted">{% blocktranslate with d=resource.deposit_paise|inr %}A refundable deposit of {{ d }} is added to the rent.{% endblocktranslate %}</p>{% endif %}
+    <fieldset class="paymodes"><legend>{% translate "How" %}</legend>
+      <label class="paymode"><input type="radio" name="how" value="paid" checked><span>{% translate "Paid now" %}</span></label>
+      <label class="paymode"><input type="radio" name="how" value="hold"><span>{% translate "Hold for payment" %}</span></label>
+      {% if can_block %}<label class="paymode"><input type="radio" name="how" value="mutt"><span>{% translate "Mutt's own use (no charge)" %}</span></label>{% endif %}
+    </fieldset>
+    <details class="u-mt" open><summary>{% translate "Paid now: how" %}</summary>{% include "console/_paymodes.html" %}</details>
+    <div class="field u-mt"><label for="hold_until">{% translate "Hold for payment: until" %}</label><input id="hold_until" name="hold_until" type="date" min="{% now 'Y-m-d' %}" max="{{ max_hold|date:'Y-m-d' }}"><span class="help">{% translate "The booking is released at 8 pm that day if not paid." %}</span></div>
+    {% if policy %}<details><summary>{% translate "Cancellation policy" %}</summary><ul>{% for line in policy %}<li>{{ line }}</li>{% endfor %}</ul></details>{% endif %}
+    <div><button class="btn btn--primary" type="submit">{% translate "Book" %}</button></div>
+  </div>
+</form>{% endif %}
+{% endblock %}

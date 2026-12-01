@@ -16,7 +16,7 @@
       <td>{{ c.claimed_at|date:"j M, g:i A" }}</td>
       <td><code>{{ c.claimed_utr }}</code></td>
       <td><b>{{ c.order.amount_paise|inr }}</b></td>
-      <td>{{ c.order.description }}<br><small class="u-muted">{% translate "Ref" %} {{ c.order.reference }}{% if c.order.booking and c.order.booking.status != "RESERVED" %} · <span class="chip chip--warn">{{ c.order.booking.get_status_display }}</span>{% endif %}</small></td>
+      <td>{{ c.order.description }}<br><small class="u-muted">{% translate "Ref" %} {{ c.order.reference }}{% if c.order.booking and c.order.booking.status != "RESERVED" %} · <span class="chip chip--warn">{{ c.order.booking.get_status_display }}</span>{% endif %}{% if c.order.reservation and c.order.reservation.status != "RESERVED" %} · <span class="chip chip--warn">{{ c.order.reservation.get_status_display }}</span>{% endif %}</small></td>
       <td>{{ c.order.payer_name }}<br><small class="u-muted">{{ c.order.payer_phone }}</small></td>
       <td>{% if can_verify %}<div class="row">
         <form method="post">{% csrf_token %}<input type="hidden" name="attempt" value="{{ c.pk }}"><button class="btn btn--primary btn--sm" name="action" value="verify" type="submit">{% translate "Received" %}</button></form>

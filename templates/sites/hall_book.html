@@ -1,0 +1,48 @@
+{% extends "sites/page.html" %}
+{% load i18n money %}
+{% block eyebrow %}<p class="s-eyebrow">{{ resource.get_kind_display }}{% if resource.capacity %} · {% blocktranslate with n=resource.capacity %}up to {{ n }} people{% endblocktranslate %}{% endif %}</p>{% endblock %}
+{% block subhead %}{% if resource.description %}<p class="s-lead s-lead--center">{{ resource.description }}</p>{% endif %}{% endblock %}
+{% block page_content %}
+<div class="s-book">
+  {% if resource.facility_list %}<ul class="s-facilities">{% for f in resource.facility_list %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+  <div class="s-prices">{% if resource.by_night %}<p><b>{{ resource.nightly_rate_paise|inr }}</b> {% translate "a night" %} · {% blocktranslate with a=resource.check_in_time|time:"g:i A" b=resource.check_out_time|time:"g:i A" %}check-in from {{ a }}, check-out by {{ b }}{% endblocktranslate %} · {% blocktranslate count n=resource.max_nights %}at most {{ n }} night{% plural %}at most {{ n }} nights{% endblocktranslate %}</p>
+    {% else %}<ul>{% for s in slots %}<li><b>{{ s.name }}</b> {{ s.start_time|time:"g:i A" }}–{{ s.end_time|time:"g:i A" }} · {{ s.rent_paise|inr }}</li>{% endfor %}</ul>{% endif %}
+    {% if resource.deposit_paise %}<p class="s-fine">{% blocktranslate with d=resource.deposit_paise|inr %}Plus a refundable deposit of {{ d }}, returned after the booking.{% endblocktranslate %}</p>{% endif %}</div>
+  {% if booked %}<div class="s-notice s-notice--ok"><h2>{% translate "Booked 🙏" %}</h2><p>{{ booked.when }}</p></div>{% endif %}
+
+  <form method="post" class="s-form" novalidate>{% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="s-message s-message--error" role="alert">{{ e }}</p>{% endfor %}
+    {% for e in form.pick.errors %}<p class="s-message s-message--error" role="alert">{{ e }}</p>{% endfor %}
+    <fieldset class="s-days s-days--halls"><legend>{% if resource.by_night %}{% translate "1. Choose the check-in day" %}{% else %}{% translate "1. Choose the day and session" %}{% endif %}</legend>
+      {% if resource.by_night %}{% for n in grid %}<label class="s-day-choice{% if not n.open %} is-closed{% endif %}">
+        <input type="radio" name="pick" value="{{ n.value }}" {% if not n.open or not can_book_online %}disabled{% endif %} {% if chosen == n.value %}checked{% endif %}>
+        <span class="s-day-choice__wd">{{ n.day|date:"D" }}</span><b>{{ n.day|date:"j" }}</b><span>{{ n.day|date:"M" }}</span>
+        <small>{% if n.booked %}{% translate "Booked" %}{% elif n.reason %}{{ n.reason }}{% else %}{% translate "Free" %}{% endif %}</small></label>{% endfor %}
+      {% else %}{% for row in grid %}<div class="s-hallday"><span class="s-hallday__date"><b>{{ row.day|date:"D j M" }}</b></span>
+        {% for c in row.choices %}<label class="s-slot-choice{% if not c.open %} is-closed{% endif %}">
+          <input type="radio" name="pick" value="{{ c.value }}" {% if not c.open or not can_book_online %}disabled{% endif %} {% if chosen == c.value %}checked{% endif %}>
+          <span>{{ c.slot.name }}</span><small>{% if c.booked %}{% translate "Booked" %}{% elif c.reason %}{{ c.reason }}{% else %}{% translate "Free" %}{% endif %}</small></label>{% endfor %}</div>{% endfor %}{% endif %}
+      <p class="s-fine">{% if earlier %}<a href="?from={{ earlier|date:'Y-m-d' }}">‹ {% translate "Earlier dates" %}</a> · {% endif %}<a href="?from={{ later|date:'Y-m-d' }}">{% translate "Later dates" %} ›</a></p>
+    </fieldset>
+    {% if can_book_online %}
+    <fieldset class="s-fields"><legend>{% translate "2. Your details" %}</legend>
+      {% for f in form.visible_fields %}{% if f.name != "pick" and f.name != "accept" %}{% if f.name != "nights" or resource.by_night %}<div class="s-field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="s-field__error">{{ e }}</p>{% endfor %}</div>{% endif %}{% endif %}{% endfor %}
+    </fieldset>
+    <fieldset class="s-fields"><legend>{% translate "3. Rules and cancellation" %}</legend>
+      {% if resource.terms %}<p>{{ resource.terms|linebreaksbr }}</p>{% endif %}
+      <ul>{% for line in policy %}<li>{{ line }}</li>{% endfor %}</ul>
+      <div class="s-field"><label class="s-check" for="{{ form.accept.id_for_label }}">{{ form.accept }} <span>{{ form.accept.label }}</span></label>{% for e in form.accept.errors %}<p class="s-field__error">{{ e }}</p>{% endfor %}</div>
+    </fieldset>
+    <button class="s-btn s-btn--primary s-btn--block" type="submit">{% translate "Book and pay" %}</button>
+    <p class="s-fine">{% translate "The time is held while you pay; the money goes straight to the mutt." %}</p>
+    <p class="s-fine">{% translate "We use your mobile number and email only for this booking and its receipt." %}</p>
+    {% endif %}
+  </form>
+  {% if not can_book_online %}<div class="s-notice">
+    <h2>{% translate "Book with the mutt office" %}</h2>
+    <p>{% translate "Please call or visit the mutt to book. The dates above show what is free." %}</p>
+    {% if site.visit.phone %}<p><a class="s-btn s-btn--primary" href="tel:{{ site.visit.phone }}">📞 {{ site.visit.phone }}</a></p>{% endif %}
+    {% if policy %}<ul>{% for line in policy %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

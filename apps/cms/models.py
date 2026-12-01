@@ -92,9 +92,16 @@ class TenantPageForm(WagtailAdminPageForm):
         slug = cleaned.get("slug")
         parent = getattr(self, "parent_page", None)
         if slug and parent is not None and isinstance(parent.specific, TenantHomePage):
-            reserved = {"manage", "login", "sevas", "calendar", "donate", "campaigns", "pay"} | {
-                code for code, _name in settings.LANGUAGES
-            }
+            reserved = {
+                "manage",
+                "login",
+                "sevas",
+                "calendar",
+                "donate",
+                "campaigns",
+                "pay",
+                "halls",
+            } | {code for code, _name in settings.LANGUAGES}
             if slug in reserved:
                 self.add_error("slug", _("This address is reserved. Please choose another."))
         return cleaned

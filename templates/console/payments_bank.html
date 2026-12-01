@@ -30,6 +30,9 @@
             {% if waiting %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><input type="hidden" name="credit" value="{{ c.pk }}">
               <div class="field"><label for="bk-{{ c.pk }}">{% translate "Or a seva booking waiting for payment" %}</label><select id="bk-{{ c.pk }}" name="booking" required><option value="">—</option>{% for b in waiting %}<option value="{{ b.pk }}">{{ b.instance.date|date:"j M" }} · {{ b.seva_name }} · {{ b.devotee_name }} · {{ b.amount_paise|inr }}</option>{% endfor %}</select></div>
               <button class="btn btn--sm" type="submit">{% translate "Confirm this booking" %}</button></form>{% endif %}
+            {% if waiting_halls %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><input type="hidden" name="credit" value="{{ c.pk }}">
+              <div class="field"><label for="hl-{{ c.pk }}">{% translate "Or a hall / room booking waiting for payment" %}</label><select id="hl-{{ c.pk }}" name="reservation" required><option value="">—</option>{% for r in waiting_halls %}<option value="{{ r.pk }}">{{ r.start_date|date:"j M" }} · {{ r.resource_name }} · {{ r.contact_name }} · {{ r.amount_paise|inr }}</option>{% endfor %}</select></div>
+              <button class="btn btn--sm" type="submit">{% translate "Confirm this booking" %}</button></form>{% endif %}
             <form method="post">{% csrf_token %}<input type="hidden" name="action" value="link"><input type="hidden" name="credit" value="{{ c.pk }}">
               <div class="field"><label for="fd-{{ c.pk }}">{% translate "Or a donation to" %}</label><select id="fd-{{ c.pk }}" name="fund" required>{% for f in funds %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select></div>
               <div class="field"><label for="dn-{{ c.pk }}">{% translate "Donor name" %}</label><input id="dn-{{ c.pk }}" name="donor_name" maxlength="150"></div>

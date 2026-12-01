@@ -13,6 +13,8 @@ from apps.payments import public_views as pay_public
 from apps.payments import staff_views as pay_staff
 from apps.receipts import reports as report_views
 from apps.receipts import views as receipt_views
+from apps.reservations import public_views as hall_public
+from apps.reservations import staff_views as hall_staff
 from apps.sevas import public_views as seva_public
 from apps.sevas import staff_views as seva_staff
 
@@ -60,6 +62,19 @@ urlpatterns = [
     path("manage/payments/settings/", pay_staff.settings_page, name="payments_settings"),
     path("manage/payments/settings/upi-qr/", pay_staff.staff_upi_qr, name="payments_qr"),
     path("manage/payments/<uuid:payment_id>/", pay_staff.payment_detail, name="payment"),
+    # Halls & rooms (Phase F)
+    path("manage/reservations/", hall_staff.reservations_page, name="reservations"),
+    path("manage/reservations/new/", hall_staff.reservation_new, name="reservation_new"),
+    path(
+        "manage/reservations/<uuid:reservation_id>/",
+        hall_staff.reservation_detail,
+        name="reservation",
+    ),
+    path("manage/halls/", hall_staff.resources_page, name="resources"),
+    path("manage/halls/new/", hall_staff.resource_edit, name="resource_new"),
+    path("manage/halls/<uuid:resource_id>/", hall_staff.resource_edit, name="resource"),
+    path("halls/", hall_public.halls, name="public_halls"),
+    path("halls/<uuid:resource_id>/", hall_public.hall_book, name="public_hall"),
     path("pay/upi-qr/", pay_public.upi_qr_image, name="pay_upi_qr"),
     path("pay/<uuid:token>/", pay_public.pay_page, name="pay"),
     path("pay/<uuid:token>/return/", pay_public.gateway_return, name="pay_return"),

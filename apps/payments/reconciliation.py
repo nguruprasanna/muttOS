@@ -557,12 +557,13 @@ def link_credit(
     credit_id: Any,
     order_reference: str = "",
     booking_id: Any = None,
+    reservation_id: Any = None,
     fund: Any = None,
     donor_name: str = "",
     donor_phone: str = "",
 ) -> Payment:
-    """Say what a bank credit was for: an order (by its reference code), a seva booking
-    waiting for payment (phone bookings), or a donation to a fund. The booking or
+    """Say what a bank credit was for: an order (by its reference code), a seva or hall
+    booking waiting for payment (phone bookings), or a donation to a fund. The booking or
     donation is then confirmed with a receipt – the same path as every other payment."""
     require_capability(actor, tenant, C.PAYMENT_VERIFY)
     with tenant_context(tenant):
@@ -597,6 +598,16 @@ def link_credit(
                     payer_email=booking.devotee.email,
                     expires_at=timezone.now() + timedelta(days=1),
                 )
+        elif reservation_id:
+            from apps.reservations.models import Reservation
+            from apps.reservations.services import open_order
+
+            reservation = Reservation.objects.filter(
+                pk=as_uuid(reservation_id), status="RESERVED"
+            ).first()
+            if reservation is None:
+                raise ValidationError(_("That booking is not waiting for payment."))
+            order = open_order(reservation)
         elif fund is not None:
             order = _donation_order_offline(tenant, credit, fund, donor_name, donor_phone)
         else:
