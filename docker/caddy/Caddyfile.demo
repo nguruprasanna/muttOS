@@ -1,0 +1,26 @@
+# Add these two blocks to the server's existing Caddyfile, then `caddy reload`.
+#
+# 1. Make the shared tester password hash:   caddy hash-password
+#    and paste it in place of the two HASH placeholders (same user, same hash is fine).
+# 2. DNS: A/AAAA records for muttos.srirayaru.com and mailpit.srirayaru.com → this server.
+#
+# Caddy older than 2.8 spells the directive `basicauth`.
+
+muttos.srirayaru.com {
+	# Payment-gateway webhooks and health checks cannot type a password; they are
+	# signed / harmless. Everything else needs the shared tester password.
+	@needs_password not path /webhooks/* /healthz/*
+	basic_auth @needs_password {
+		demo PASTE_HASH_HERE
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:8100
+}
+
+mailpit.srirayaru.com {
+	basic_auth {
+		demo PASTE_HASH_HERE
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:8125
+}

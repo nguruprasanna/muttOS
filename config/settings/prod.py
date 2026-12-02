@@ -1,5 +1,6 @@
 import sys
 
+from . import _flags
 from .base import *  # noqa: F403
 from .base import (
     EMAIL_HOST,
@@ -26,19 +27,19 @@ if not _BUILD_STEP:
         raise RuntimeError("DJANGO_SECRET_KEY must be a real secret (40+ chars) in production")
     if OTP_PROVIDER == "mock":
         raise RuntimeError("OTP_PROVIDER=mock is not allowed in production")
-    if PAYMENTS_MOCK_ENABLED:  # noqa: F405
+    if PAYMENTS_MOCK_ENABLED and not _flags.DEMO:  # noqa: F405
         raise RuntimeError("PAYMENTS_MOCK_ENABLED (the test gateway) is not allowed in production")
     if OTP_SMS_ENABLED:
         raise RuntimeError("OTP_SMS_ENABLED requires an SMS provider, which is not built yet")
     if not FIELD_ENCRYPTION_KEYS:
         raise RuntimeError("FIELD_ENCRYPTION_KEYS is required in production")
-    if GOOGLE_DRIVE_MODE == "fake":
+    if GOOGLE_DRIVE_MODE == "fake" and not _flags.DEMO:
         raise RuntimeError("GOOGLE_DRIVE_MODE=fake is not allowed in production")
     if GOOGLE_DRIVE_MODE == "live" and not (GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET):
         raise RuntimeError("GOOGLE_DRIVE_MODE=live needs GOOGLE_OAUTH_CLIENT_ID/SECRET")
     if SOCIAL_LOGIN_MODE == "fake":
         raise RuntimeError("SOCIAL_LOGIN_MODE=fake is not allowed in production")
-    if EMAIL_HOST in ("mailpit", "localhost"):
+    if EMAIL_HOST in ("mailpit", "localhost") and not _flags.DEMO:
         raise RuntimeError("Configure a real SMTP server (EMAIL_HOST) for production")
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -13,3 +13,8 @@ htmlcov
 staticfiles
 media
 private_media
+# Local notes and transcripts: never baked into an image.
+logins.txt
+*logindets*.txt
+test-results
+node_modules

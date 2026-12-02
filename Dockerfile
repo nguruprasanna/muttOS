@@ -45,7 +45,8 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
     DJANGO_SECRET_KEY=build-only-not-a-secret \
     DB_USER=build DB_PASSWORD=build \
     python manage.py collectstatic --noinput \
-    && chown -R app:app /app/staticfiles
+    && mkdir -p /app/media /app/private_media /srv/static \
+    && chown -R app:app /app/staticfiles /app/media /app/private_media /srv/static
 USER app
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]

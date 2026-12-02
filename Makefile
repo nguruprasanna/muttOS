@@ -6,7 +6,10 @@ APP     = $(COMPOSE) run --rm web
 
 .PHONY: help bootstrap build up down logs migrate makemigrations seed test test-isolation test-concurrency \
         test-e2e lint format typecheck check-migrations audit-deps ci backup restore-test \
-        shell lock
+        shell lock demo-env demo-up demo-migrate demo-seed demo-logs demo-down demo-backup
+
+# The shared demo server (docs/deploy-demo.md).
+DEMO = $(COMPOSE) -f docker-compose.demo.yml --env-file .env.demo
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -81,6 +84,29 @@ backup: ## Dump the database to ./backups
 
 restore-test: ## Restore latest backup into a scratch DB and compare row counts
 	./scripts/restore-test.sh
+
+demo-env: ## Demo server: create .env.demo with generated secrets (once)
+	./scripts/demo-env.sh
+
+demo-up: ## Demo server: build the production image, start everything, migrate
+	$(DEMO) up -d --build
+	$(MAKE) demo-migrate
+
+demo-migrate: ## Demo server: apply migrations and sync the CMS
+	$(DEMO) run --rm manage python manage.py migrate --noinput
+	$(DEMO) run --rm manage python manage.py cms_bootstrap
+
+demo-seed: ## Demo server: load the fictional sample mutts (safe to repeat)
+	$(DEMO) run --rm manage python manage.py seed_dev --force
+
+demo-logs: ## Demo server: follow the logs
+	$(DEMO) logs -f --tail=100 web worker scheduler
+
+demo-down: ## Demo server: stop everything (data is kept)
+	$(DEMO) down
+
+demo-backup: ## Demo server: dump the database into ./backups
+	./scripts/demo-backup.sh
 
 lock: ## Re-pin dependencies from requirements/*.in
 	$(MANAGE) sh -c "pip-compile -q --strip-extras --no-header -o requirements/base.txt requirements/base.in && pip-compile -q --strip-extras --no-header -o requirements/dev.txt requirements/dev.in && pip-compile -q --strip-extras --no-header -o requirements/e2e.txt requirements/e2e.in"
