@@ -4,11 +4,12 @@
 # HTTPS and the shared tester password in front of them.
 name: muttos-demo
 
+# The image is built once, by the web service; worker, scheduler and manage reuse it.
+# (If every service built the same tag in parallel, the build fails with
+# 'image "docker.io/library/muttos-prod:demo": already exists'.)
 x-app: &app
-  build:
-    context: .
-    target: prod
   image: muttos-prod:demo
+  pull_policy: never
   restart: unless-stopped
   env_file: .env.demo
   environment: &app-env
@@ -62,6 +63,9 @@ services:
 
   web:
     <<: *app
+    build:
+      context: .
+      target: prod
     # The image's collected static files are copied to a volume nginx reads
     # (refreshed on every start, so a new image brings new CSS/JS).
     command: >
