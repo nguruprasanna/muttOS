@@ -1,10 +1,11 @@
 name: muttos
 
+# The image is built once, by the web service; worker, scheduler and manage reuse it.
+# (If every service built the same tag in parallel, the build fails with
+# 'image "docker.io/library/muttos-dev:local": already exists'.)
 x-app: &app
-  build:
-    context: .
-    target: dev
   image: muttos-dev:local
+  pull_policy: never
   env_file: .env
   environment: &app-env
     DB_NAME: ${MUTTOS_DB_NAME}
@@ -53,6 +54,9 @@ services:
   # Runtime services connect as the restricted APP role (RLS enforced).
   web:
     <<: *app
+    build:
+      context: .
+      target: dev
     command: python manage.py runserver 0.0.0.0:8000
     ports:
       - "127.0.0.1:8000:8000"
